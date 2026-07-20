@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import PageHeader from '../../components/Admin/PageHeader';
 import GlassCard from '../../components/Admin/GlassCard';
 import SectionTitle from '../../components/Admin/SectionTitle';
@@ -8,10 +8,13 @@ import {
   FiBell, FiAlertTriangle, FiDownload, FiRefreshCw, FiTrash2 
 } from 'react-icons/fi';
 import { useTheme } from '../../context/ThemeContext';
+import { useAuth } from '../../context/AuthContext';
+import api from '../../api/axios';
 import '../../styles/admin/settings.css';
 
 const Settings = () => {
   const { theme, setTheme } = useTheme();
+  const { user } = useAuth();
 
   // --- EXISTING COMPONENT STATES ---
   const [adminName, setAdminName] = useState('Sarah Connor');
@@ -25,9 +28,44 @@ const Settings = () => {
   const [isFeaturedDefault, setIsFeaturedDefault] = useState(false);
 
   // Security
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [showCurrentPass, setShowCurrentPass] = useState(false);
   const [showNewPass, setShowNewPass] = useState(false);
   const [showConfirmPass, setShowConfirmPass] = useState(false);
+  const [isUpdatingPass, setIsUpdatingPass] = useState(false);
+
+  const handleUpdatePassword = async () => {
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      alert('Please fill in all password fields.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      alert('New password and confirmation do not match.');
+      return;
+    }
+    if (newPassword.length < 8) {
+      alert('New password must be at least 8 characters long.');
+      return;
+    }
+
+    try {
+      setIsUpdatingPass(true);
+      const response = await api.post('/auth/update-password', {
+        currentPassword,
+        newPassword
+      });
+      alert(response.data?.message || 'Password updated successfully!');
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+    } catch (error) {
+      alert(error.response?.data?.message || 'Failed to update password.');
+    } finally {
+      setIsUpdatingPass(false);
+    }
+  };
 
   // Dashboard Preferences
   const [cardsPerPage, setCardsPerPage] = useState('12');
@@ -51,8 +89,104 @@ const Settings = () => {
   const [marketingEmails, setMarketingEmails] = useState(false);
   const [saveMessage, setSaveMessage] = useState('Unsaved parameters detected');
 
-  const saveSettings = () => {
-    setSaveMessage('Changes saved for this session');
+  useEffect(() => {
+    if (user) {
+      setAdminName(user.name || '');
+      setAdminEmail(user.email || '');
+    }
+  }, [user]);
+
+  useEffect(() => {
+    async function loadSettings() {
+      try {
+        const response = await api.get('/settings');
+        const settings = response.data?.data;
+        if (settings) {
+          if (settings.cmsConfiguration) {
+            setSiteName(settings.cmsConfiguration.siteName || 'QuoteVerse');
+            setSiteDesc(settings.cmsConfiguration.siteDescription || 'Discover quotes that inspire your day.');
+          }
+          if (settings.quoteDefaults) {
+            setDefaultStatus(settings.quoteDefaults.defaultStatus || 'Draft');
+            setDefaultVisibility(settings.quoteDefaults.defaultVisibility || 'Public');
+            setDefaultCategory(settings.quoteDefaults.defaultCategory || 'Life');
+            setIsFeaturedDefault(Boolean(settings.quoteDefaults.isFeaturedDefault));
+          }
+          if (settings.dashboardPreferences) {
+            setCardsPerPage(String(settings.dashboardPreferences.cardsPerPage || '12'));
+            setDefaultView(settings.dashboardPreferences.defaultLayoutView || 'grid');
+            setShowStats(settings.dashboardPreferences.showStatistics !== false);
+            setShowActivity(settings.dashboardPreferences.showRecentActivity !== false);
+            setCompactMode(Boolean(settings.dashboardPreferences.compactMode));
+          }
+          if (settings.uploadPreferences) {
+            setMaxImageSize(`${settings.uploadPreferences.maxImageSizeInMB || 5}MB`);
+            setMaxVideoSize(`${settings.uploadPreferences.maxVideoSizeInMB || 25}MB`);
+            setAllowedFormats((settings.uploadPreferences.allowedAssetFormats || ['JPEG', 'PNG', 'MP4']).join(', '));
+            setAutoCompress(settings.uploadPreferences.autoCompressImages !== false);
+            setLazyLoad(settings.uploadPreferences.enableLazyLoading !== false);
+          }
+          if (settings.notificationChannels) {
+            setEmailNotif(settings.notificationChannels.emailNotifications !== false);
+            setBrowserNotif(settings.notificationChannels.browserNotifications !== false);
+            setWeeklySummary(Boolean(settings.notificationChannels.weeklySummary));
+            setSecurityAlerts(settings.notificationChannels.securityAlerts !== false);
+            setMarketingEmails(Boolean(settings.notificationChannels.marketingEmails));
+          }
+          setSaveMessage('Settings synchronized');
+        }
+      } catch (error) {
+        console.error('Failed to load settings:', error);
+      }
+    }
+    loadSettings();
+  }, []);
+
+  const saveSettings = async () => {
+    try {
+      const updatePayload = {
+        cmsConfiguration: {
+          siteName,
+          siteDescription: siteDesc
+        },
+        quoteDefaults: {
+          defaultStatus,
+          defaultVisibility,
+          defaultCategory,
+          isFeaturedDefault
+        },
+        dashboardPreferences: {
+          cardsPerPage: parseInt(cardsPerPage, 10) || 12,
+          defaultLayoutView: defaultView,
+          showStatistics: showStats,
+          showRecentActivity: showActivity,
+          compactMode
+        },
+        uploadPreferences: {
+          maxImageSizeInMB: parseInt(maxImageSize.replace('MB', ''), 10) || 5,
+          maxVideoSizeInMB: parseInt(maxVideoSize.replace('MB', ''), 10) || 25,
+          allowedAssetFormats: allowedFormats.split(',').map(s => s.trim().toUpperCase()),
+          autoCompressImages: autoCompress,
+          enableLazyLoading: lazyLoad
+        },
+        notificationChannels: {
+          emailNotifications: emailNotif,
+          browserNotifications: browserNotif,
+          weeklySummary,
+          securityAlerts,
+          marketingEmails
+        }
+      };
+      
+      const response = await api.put('/settings', updatePayload);
+      if (response.data?.success) {
+        setSaveMessage('Changes saved successfully!');
+        setTimeout(() => setSaveMessage(''), 3000);
+      }
+    } catch (error) {
+      console.error('Failed to save settings:', error);
+      setSaveMessage('Error: Failed to save changes.');
+    }
   };
 
   const themes = [
@@ -137,33 +271,11 @@ const Settings = () => {
           <GlassCard>
             <SectionTitle
               icon={<FiGlobe />}
-              title="CMS Configuration"
-              description="Configure your website settings."
+              title="Appearance Settings"
+              description="Configure visual theme preferences."
             />
             
             <div className="cms-settings-form">
-              <div className="form-group-element">
-                <label htmlFor="site-name">Site Name</label>
-                <input
-                  id="site-name"
-                  type="text"
-                  className="form-input-control"
-                  value={siteName}
-                  onChange={(e) => setSiteName(e.target.value)}
-                />
-              </div>
-
-              <div className="form-group-element">
-                <label htmlFor="site-description">Site Description</label>
-                <textarea
-                  id="site-description"
-                  className="form-input-control"
-                  rows="3"
-                  value={siteDesc}
-                  onChange={(e) => setSiteDesc(e.target.value)}
-                />
-              </div>
-
               <div className="form-group-element">
                 <label htmlFor="site-theme">Theme</label>
                 <select
@@ -180,82 +292,103 @@ const Settings = () => {
             </div>
           </GlassCard>
 
-          {/* Security Settings */}
-          <GlassCard>
-            <SectionTitle 
-              icon={<FiLock />} 
-              title="Security Settings"
-              description="Update your credentials and security settings."
-            />
-            
-            <div className="cms-settings-form">
-              <div className="form-group-element">
-                <label htmlFor="curr-pass">Current Password</label>
-                <div className="password-input-wrapper">
-                  <input 
-                    id="curr-pass"
-                    type={showCurrentPass ? 'text' : 'password'}
-                    className="form-input-control"
-                    placeholder="••••••••"
-                  />
+          {/* Security Settings (Local Users Only) */}
+          {user?.authProvider === 'local' && (
+            <GlassCard>
+              <SectionTitle 
+                icon={<FiLock />} 
+                title="Security Settings"
+                description="Update your account password."
+              />
+              
+              <div className="cms-settings-form">
+                <div className="form-group-element">
+                  <label htmlFor="curr-pass">Current Password</label>
+                  <div className="password-input-wrapper">
+                    <input 
+                      id="curr-pass"
+                      type={showCurrentPass ? 'text' : 'password'}
+                      className="form-input-control"
+                      placeholder="••••••••"
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                    />
+                    <button 
+                      type="button" 
+                      className="password-toggle-eye"
+                      onClick={() => setShowCurrentPass(!showCurrentPass)}
+                    >
+                      {showCurrentPass ? <FiEyeOff /> : <FiEye />}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="form-group-element">
+                  <label htmlFor="new-pass">New Password</label>
+                  <div className="password-input-wrapper">
+                    <input 
+                      id="new-pass"
+                      type={showNewPass ? 'text' : 'password'}
+                      className="form-input-control"
+                      placeholder="••••••••"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                    />
+                    <button 
+                      type="button" 
+                      className="password-toggle-eye"
+                      onClick={() => setShowNewPass(!showNewPass)}
+                    >
+                      {showNewPass ? <FiEyeOff /> : <FiEye />}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="form-group-element">
+                  <label htmlFor="conf-pass">Confirm New Password</label>
+                  <div className="password-input-wrapper">
+                    <input 
+                      id="conf-pass"
+                      type={showConfirmPass ? 'text' : 'password'}
+                      className="form-input-control"
+                      placeholder="••••••••"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                    />
+                    <button 
+                      type="button" 
+                      className="password-toggle-eye"
+                      onClick={() => setShowConfirmPass(!showConfirmPass)}
+                    >
+                      {showConfirmPass ? <FiEyeOff /> : <FiEye />}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="settings-action-btn-row">
                   <button 
                     type="button" 
-                    className="password-toggle-eye"
-                    onClick={() => setShowCurrentPass(!showCurrentPass)}
+                    className="action-btn"
+                    onClick={() => {
+                      setCurrentPassword('');
+                      setNewPassword('');
+                      setConfirmPassword('');
+                    }}
                   >
-                    {showCurrentPass ? <FiEyeOff /> : <FiEye />}
+                    Discard Changes
+                  </button>
+                  <button 
+                    type="button" 
+                    className="db-primary-btn blue-accent-override"
+                    onClick={handleUpdatePassword}
+                    disabled={isUpdatingPass}
+                  >
+                    {isUpdatingPass ? 'Updating...' : 'Update Password'}
                   </button>
                 </div>
               </div>
-
-              <div className="form-group-element">
-                <label htmlFor="new-pass">New Password</label>
-                <div className="password-input-wrapper">
-                  <input 
-                    id="new-pass"
-                    type={showNewPass ? 'text' : 'password'}
-                    className="form-input-control"
-                    placeholder="••••••••"
-                  />
-                  <button 
-                    type="button" 
-                    className="password-toggle-eye"
-                    onClick={() => setShowNewPass(!showNewPass)}
-                  >
-                    {showNewPass ? <FiEyeOff /> : <FiEye />}
-                  </button>
-                </div>
-              </div>
-
-              <div className="form-group-element">
-                <label htmlFor="conf-pass">Confirm New Password</label>
-                <div className="password-input-wrapper">
-                  <input 
-                    id="conf-pass"
-                    type={showConfirmPass ? 'text' : 'password'}
-                    className="form-input-control"
-                    placeholder="••••••••"
-                  />
-                  <button 
-                    type="button" 
-                    className="password-toggle-eye"
-                    onClick={() => setShowConfirmPass(!showConfirmPass)}
-                  >
-                    {showConfirmPass ? <FiEyeOff /> : <FiEye />}
-                  </button>
-                </div>
-              </div>
-
-              <div className="settings-action-btn-row">
-                <button type="button" className="action-btn">
-                  Discard Changes
-                </button>
-                <button type="button" className="db-primary-btn blue-accent-override">
-                  Update Password
-                </button>
-              </div>
-            </div>
-          </GlassCard>
+            </GlassCard>
+          )}
 
           {/* Notification Settings */}
           <GlassCard>

@@ -4,6 +4,9 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
 import authRouter from './routes/Auth.routes.js';
+import quoteRouter from './routes/Quote.routes.js';
+import dashboardRouter from './routes/Dashboard.routes.js';
+import settingsRouter from './routes/Settings.routes.js';
 
 const app = express();
 
@@ -56,6 +59,9 @@ app.get('/health', (req, res) => {
 
 // 6. PRODUCTION API ROUTE MOUNT POINTS
 app.use('/api/v1/auth', authRouter);
+app.use('/api/v1/quotes', quoteRouter);
+app.use('/api/v1/dashboard', dashboardRouter);
+app.use('/api/v1/settings', settingsRouter);
 
 // 7. 404 CATCH PIPELINE PREPARATION
 app.use((req, res, next) => {

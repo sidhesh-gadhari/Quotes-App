@@ -1,7 +1,7 @@
 import asyncHandler from '../utils/AsyncHandler.js';
 import ApiResponse from '../utils/ApiResponse.js';
 import * as authService from '../services/Auth.service.js';
-import { getCookieOptions } from '../utils/Cookie.js';
+import { getAccessTokenCookieOptions, getRefreshTokenCookieOptions } from '../utils/Cookie.js';
 
 // Local signup
 export const signup = asyncHandler(async (req, res) => {
@@ -11,13 +11,17 @@ export const signup = asyncHandler(async (req, res) => {
 
 // Local login
 export const login = asyncHandler(async (req, res) => {
-    const { userObject, token } = await authService.login(req.body);
-    res.cookie(process.env.COOKIE_NAME, token, getCookieOptions());
+    const { userObject, accessToken, refreshToken } = await authService.login(req.body);
+    res.cookie('accessToken', accessToken, getAccessTokenCookieOptions());
+    res.cookie('refreshToken', refreshToken, getRefreshTokenCookieOptions());
     return res.status(200).json(new ApiResponse(200, userObject, 'Login successful.'));
 });
 
 // Get current session
 export const getSession = asyncHandler(async (req, res) => {
+    if (!req.user) {
+        return res.status(200).json(new ApiResponse(200, null, 'No active session found.'));
+    }
     const currentUser = await authService.getSession(req.user);
     return res.status(200).json(new ApiResponse(200, currentUser, 'Session data retrieved successfully.'));
 });
@@ -25,7 +29,8 @@ export const getSession = asyncHandler(async (req, res) => {
 // Logout user
 export const logout = asyncHandler(async (req, res) => {
     await authService.logout();
-    res.clearCookie(process.env.COOKIE_NAME, getCookieOptions());
+    res.clearCookie('accessToken', getAccessTokenCookieOptions());
+    res.clearCookie('refreshToken', getRefreshTokenCookieOptions());
     return res.status(200).json(new ApiResponse(200, null, 'Logged out successfully.'));
 });
 
@@ -38,11 +43,18 @@ export const googleLogin = asyncHandler(async (req, res) => {
 // Handle Google OAuth callback
 export const googleCallback = asyncHandler(async (req, res) => {
     const { code } = req.query;
-    const { token } = await authService.googleCallback(code);
+    const { userObject, accessToken, refreshToken } = await authService.googleCallback(code);
     
-    // Set authentication cookie
-    res.cookie(process.env.COOKIE_NAME, token, getCookieOptions());
+    // Set authentication cookies
+    res.cookie('accessToken', accessToken, getAccessTokenCookieOptions());
+    res.cookie('refreshToken', refreshToken, getRefreshTokenCookieOptions());
 
     // Redirect to frontend application dashboard
     return res.redirect(`${process.env.FRONTEND_URL}/admin`);
+});
+
+// Update password
+export const updatePassword = asyncHandler(async (req, res) => {
+    await authService.updatePassword(req.user._id, req.body);
+    return res.status(200).json(new ApiResponse(200, null, 'Password updated successfully.'));
 });

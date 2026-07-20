@@ -255,15 +255,14 @@ body {
   font-size: 0.95rem;
 }
 
-.auth-footer Link {
+.auth-footer a {
   color: #dbeafe;
-  text-decoration: underline;
-  font-weight: 600;
-  transition: color 0.2s ease;
+  text-decoration: none;
 }
 
-.auth-footer Link:hover {
+.auth-footer a:hover {
   color: #ffffff;
+  text-decoration: underline;
 }
 
 /* ===== Tablet Responsiveness (48rem and below) ===== */

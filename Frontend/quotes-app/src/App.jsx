@@ -16,8 +16,8 @@ import Settings from './pages/Admin/Settings';
 function App() {
   return (
     <ThemeProvider>
-      <QuotesProvider>
-        <AuthProvider> {/* <--- WRAP GLOBAL MATRIX */}
+      <AuthProvider> {/* <--- WRAP GLOBAL MATRIX */}
+        <QuotesProvider>
           <BrowserRouter>
             <Routes>
               {/* Public Protected Routes */}
@@ -39,8 +39,8 @@ function App() {
               <Route path="*" element={<Navigate to="/login" replace />} />
             </Routes>
           </BrowserRouter>
-        </AuthProvider>
-      </QuotesProvider>
+        </QuotesProvider>
+      </AuthProvider>
     </ThemeProvider>
   )
 }

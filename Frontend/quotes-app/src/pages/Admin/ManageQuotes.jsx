@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PageHeader from '../../components/Admin/PageHeader';
 import SearchBar from '../../components/Admin/SearchBar';
@@ -6,6 +6,7 @@ import FilterBar from '../../components/Admin/FilterBar';
 import QuoteCard from '../../components/Admin/QuoteCard';
 import EmptyState from '../../components/Admin/EmptyState';
 import GlassCard from '../../components/Admin/GlassCard';
+import api from '../../api/axios';
 import '../../styles/admin/manageQuotes.css';
 import { useQuotes } from '../../context/QuotesContext';
 
@@ -15,6 +16,21 @@ const ManageQuotes = () => {
   const [filters, setFilters] = useState({ category: '', status: '', type: '', sort: '' });
   const { quotes, deleteQuote } = useQuotes();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    async function loadSettings() {
+      try {
+        const response = await api.get('/settings');
+        const settings = response.data?.data;
+        if (settings?.dashboardPreferences?.defaultLayoutView) {
+          setViewMode(settings.dashboardPreferences.defaultLayoutView);
+        }
+      } catch (error) {
+        console.error('Failed to load settings in ManageQuotes:', error);
+      }
+    }
+    loadSettings();
+  }, []);
 
   const filteredQuotes = useMemo(() => {
     const query = searchPhrase.trim().toLowerCase();

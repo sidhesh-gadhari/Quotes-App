@@ -1,6 +1,22 @@
 import { FiEye, FiEdit3, FiTrash2, FiType, FiImage, FiVideo } from 'react-icons/fi';
 import StatusBadge from './StatusBadge';
 
+const formatISTDate = (dateString) => {
+  if (!dateString) return '';
+  const date = new Date(dateString);
+  if (isNaN(date.getTime())) return dateString;
+
+  return date.toLocaleString('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true
+  }) + ' IST';
+};
+
 const QuoteCard = ({ id, title, category, status, type, createdAt, author, isTableView, onView, onEdit, onDelete }) => {
   const getTypeIcon = () => {
     switch (type?.toLowerCase()) {
@@ -9,6 +25,8 @@ const QuoteCard = ({ id, title, category, status, type, createdAt, author, isTab
       default: return <FiType />;
     }
   };
+
+  const formattedDate = formatISTDate(createdAt);
 
   if (isTableView) {
     return (
@@ -29,7 +47,7 @@ const QuoteCard = ({ id, title, category, status, type, createdAt, author, isTab
         <td>
           <StatusBadge status={status} />
         </td>
-        <td className="cms-time-cell">{createdAt}</td>
+        <td className="cms-time-cell">{formattedDate}</td>
         <td>
           <div className="cms-actions-cell">
             <button type="button" className="cms-action-icon-btn view" aria-label={`View ${title}`} onClick={() => onView(id)}><FiEye /></button>
@@ -56,7 +74,7 @@ const QuoteCard = ({ id, title, category, status, type, createdAt, author, isTab
       <div className="cms-card-footer">
         <div className="cms-footer-meta">
           <StatusBadge status={status} />
-          <span className="cms-card-date">{createdAt}</span>
+          <span className="cms-card-date">{formattedDate}</span>
         </div>
         <div className="cms-actions-row">
           <button type="button" className="cms-action-icon-btn view" aria-label={`View ${title}`} onClick={() => onView(id)}><FiEye /></button>

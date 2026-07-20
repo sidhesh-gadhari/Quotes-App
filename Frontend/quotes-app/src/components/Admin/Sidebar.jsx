@@ -1,8 +1,10 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { FiGrid, FiPlusCircle, FiLayers, FiSettings, FiLogOut, FiFeather } from 'react-icons/fi';
+import { useAuth } from '../../context/AuthContext';
 
 const Sidebar = ({ onNavigate }) => {
   const navigate = useNavigate();
+  const { logout } = useAuth();
   return (
     <aside className="admin-sidebar">
       <div className="sidebar-brand">
@@ -33,7 +35,7 @@ const Sidebar = ({ onNavigate }) => {
       </nav>
 
       <div className="sidebar-footer">
-        <button type="button" className="logout-btn" onClick={() => { onNavigate(); navigate('/login'); }}>
+        <button type="button" className="logout-btn" onClick={ logout }>
           <FiLogOut className="nav-icon" />
           <span>Logout</span>
         </button>

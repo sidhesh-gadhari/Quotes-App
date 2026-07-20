@@ -1,8 +1,10 @@
 import { FiSearch, FiBell, FiX, FiSun, FiMoon, FiMenu } from 'react-icons/fi';
 import { useTheme } from '../../context/ThemeContext';
+import { useAuth } from '../../context/AuthContext';
 
 const Topbar = ({ onMenuClick, isSidebarOpen }) => {
   const { theme, setTheme } = useTheme();
+  const { user } = useAuth();
 
   return (
     <header className="admin-topbar" role="banner">
@@ -51,15 +53,15 @@ const Topbar = ({ onMenuClick, isSidebarOpen }) => {
         <div className="admin-profile">
           <div className="avatar-wrapper">
             <img 
-              src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80" 
-              alt="Sarah Connor Profile Badge" 
+              src={user?.avatarUrl || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80"} 
+              alt={`${user?.name || 'Sarah Connor'} Profile Badge`} 
               className="avatar" 
             />
             <span className="status-indicator" aria-label="Status: Operational Online"></span>
           </div>
           <div className="profile-info">
-            <span className="profile-name">Sarah Connor</span>
-            <span className="profile-role">Senior Editor</span>
+            <span className="profile-name">{user?.name || 'Sarah Connor'}</span>
+            <span className="profile-role">{user?.role || 'Senior Editor'}</span>
           </div>
         </div>
       </div>

@@ -5,9 +5,10 @@ import {
     googleLogin, 
     googleCallback, 
     getSession, 
-    logout 
+    logout,
+    updatePassword
 } from '../controllers/Auth.controller.js';
-import { isAuth } from '../middlewares/Auth.middleware.js';
+import { isAuth, isAuthOptional } from '../middlewares/Auth.middleware.js';
 
 const router = Router();
 
@@ -18,7 +19,8 @@ router.post('/login', login);
 router.get('/google', googleLogin);
 router.get('/google/callback', googleCallback);
 
-router.get('/session', isAuth, getSession);
+router.get('/session', isAuthOptional, getSession);
 router.post('/logout', isAuth, logout);
+router.post('/update-password', isAuth, updatePassword);
 
 export default router;

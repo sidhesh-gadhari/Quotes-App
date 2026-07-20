@@ -4,12 +4,26 @@ import jwt from 'jsonwebtoken';
 export const generateAccessToken = (payload) => {
     return jwt.sign(
         payload,
-        process.env.JWT_SECRET,
-        { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
+        process.env.ACCESS_TOKEN_SECRET,
+        { expiresIn: process.env.ACCESS_TOKEN_EXPIRY || '3h' }
     );
 };
 
 // Verify an access token
 export const verifyAccessToken = (token) => {
-    return jwt.verify(token, process.env.JWT_SECRET);
+    return jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
+};
+
+// Generate a refresh token
+export const generateRefreshToken = (payload) => {
+    return jwt.sign(
+        payload,
+        process.env.REFRESH_TOKEN_SECRET,
+        { expiresIn: process.env.REFRESH_TOKEN_EXPIRY || '10d' }
+    );
+};
+
+// Verify a refresh token
+export const verifyRefreshToken = (token) => {
+    return jwt.verify(token, process.env.REFRESH_TOKEN_SECRET);
 };

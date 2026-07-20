@@ -3,7 +3,7 @@ import { OAuth2Client } from 'google-auth-library';
 import User from '../models/User.js';
 import ApiError from '../utils/ApiError.js';
 import { sanitizeString } from '../utils/Helpers.js';
-import { generateAccessToken } from '../utils/Token.js';
+import { generateAccessToken, generateRefreshToken } from '../utils/Token.js';
 import { sanitizeUser } from '../utils/SanitizeUser.js';
 import { PASSWORD_SALT_ROUNDS } from '../constants/Index.js';
 
@@ -67,13 +67,17 @@ export const login = async (loginCredentials) => {
         throw new ApiError(401, 'Invalid email or password.');
     }
 
-    const token = generateAccessToken({
+    const accessToken = generateAccessToken({
         _id: user._id,
         role: user.role,
         ownerId: user.ownerId
     });
 
-    return { userObject: sanitizeUser(user), token };
+    const refreshToken = generateRefreshToken({
+        _id: user._id
+    });
+
+    return { userObject: sanitizeUser(user), accessToken, refreshToken };
 };
 
 // Return the authenticated user
@@ -147,16 +151,50 @@ export const googleCallback = async (code) => {
             });
         }
 
-        // Generate access token
-        const token = generateAccessToken({
+        // Generate access and refresh tokens
+        const accessToken = generateAccessToken({
             _id: user._id,
             role: user.role,
             ownerId: user.ownerId
         });
 
-        return { userObject: sanitizeUser(user), token };
+        const refreshToken = generateRefreshToken({
+            _id: user._id
+        });
+
+        return { userObject: sanitizeUser(user), accessToken, refreshToken };
     } catch (error) {
         if (error instanceof ApiError) throw error;
         throw new ApiError(401, 'Google authentication handshake failed.');
     }
+};
+
+// Update password for local users
+export const updatePassword = async (userId, passwordData) => {
+    const { currentPassword, newPassword } = passwordData;
+    if (!currentPassword || !newPassword) {
+        throw new ApiError(400, 'Current password and new password are required.');
+    }
+
+    const user = await User.findById(userId);
+    if (!user) {
+        throw new ApiError(404, 'User account not found.');
+    }
+
+    if (user.authProvider !== 'local') {
+        throw new ApiError(400, 'Google OAuth accounts cannot change passwords.');
+    }
+
+    const isPasswordValid = await bcrypt.compare(currentPassword, user.password);
+    if (!isPasswordValid) {
+        throw new ApiError(400, 'Incorrect current password.');
+    }
+
+    if (newPassword.length < 8) {
+        throw new ApiError(400, 'New password must be at least 8 characters long.');
+    }
+
+    user.password = await bcrypt.hash(newPassword, PASSWORD_SALT_ROUNDS);
+    await user.save();
+    return true;
 };

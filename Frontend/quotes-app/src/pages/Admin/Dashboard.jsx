@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   FiMessageSquare, 
@@ -9,24 +10,58 @@ import {
   FiLayers,
   FiSettings
 } from 'react-icons/fi';
+import api from '../../api/axios';
 import '../../styles/admin/dashboard.css'; 
 
 const Dashboard = () => {
   const navigate = useNavigate();
+  const [stats, setStats] = useState({
+    totalQuotes: 0,
+    imageQuotes: 0,
+    videoQuotes: 0,
+    textQuotes: 0,
+    totalCategories: 0,
+    totalAddedToday: 0,
+    imagesAddedToday: 0,
+    videosAddedToday: 0,
+    textsAddedToday: 0
+  });
+  const [recentUploads, setRecentUploads] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function loadDashboard() {
+      try {
+        const response = await api.get('/dashboard');
+        const data = response.data?.data;
+        if (data) {
+          setStats(data.stats || {
+            totalQuotes: 0,
+            imageQuotes: 0,
+            videoQuotes: 0,
+            textQuotes: 0,
+            totalCategories: 0,
+            totalAddedToday: 0,
+            imagesAddedToday: 0,
+            videosAddedToday: 0,
+            textsAddedToday: 0
+          });
+          setRecentUploads(data.recentQuotes || []);
+        }
+      } catch (error) {
+        console.error('Failed to load dashboard data:', error);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadDashboard();
+  }, []);
   
   const statsData = [
-    { id: 1, title: 'Total Quotes', value: '1,256', badge: '+12 Today', icon: <FiMessageSquare />, type: 'success' },
-    { id: 2, title: 'Images', value: '245', badge: '+3 Today', icon: <FiImage />, type: 'success' },
-    { id: 3, title: 'Videos', value: '32', badge: '+1 Today', icon: <FiVideo />, type: 'success' },
-    { id: 4, title: 'Categories', value: '16', badge: 'Active', icon: <FiFolder />, type: 'neutral' }
-  ];
-
-  const recentUploads = [
-    { id: 1, title: 'Dream Big', category: 'Inspirational', time: '2 minutes ago' },
-    { id: 2, title: 'Believe in Yourself', category: 'Motivational', time: '10 minutes ago' },
-    { id: 3, title: 'Sunrise', category: 'Life', time: 'Today' },
-    { id: 4, title: 'Stay Strong', category: 'Success', time: 'Yesterday' },
-    { id: 5, title: 'Love Deeply', category: 'Romantic', time: 'Yesterday' }
+    { id: 1, title: 'Total Quotes', value: stats.totalQuotes.toString(), badge: `+${stats.totalAddedToday || 0} Today`, icon: <FiMessageSquare />, type: 'success' },
+    { id: 2, title: 'Images', value: stats.imageQuotes.toString(), badge: `+${stats.imagesAddedToday || 0} Today`, icon: <FiImage />, type: 'success' },
+    { id: 3, title: 'Videos', value: stats.videoQuotes.toString(), badge: `+${stats.videosAddedToday || 0} Today`, icon: <FiVideo />, type: 'success' },
+    { id: 4, title: 'Categories', value: stats.totalCategories.toString(), badge: `${stats.totalCategories || 0} Covered`, icon: <FiFolder />, type: 'neutral' }
   ];
 
   const quickActions = [
@@ -68,20 +103,26 @@ const Dashboard = () => {
         <div className="db-uploads-section">
           <h2 className="db-section-title">Recent Uploads</h2>
           <div className="uploads-list">
-            {recentUploads.map((upload) => (
-              <div key={upload.id} className="upload-item">
-                <div className="upload-left">
-                  <div className="upload-icon-box">
-                    <FiFileText />
+            {recentUploads.length === 0 ? (
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', padding: '1rem' }}>No uploads yet.</p>
+            ) : (
+              recentUploads.map((upload) => (
+                <div key={upload._id || upload.id} className="upload-item">
+                  <div className="upload-left">
+                    <div className="upload-icon-box">
+                      <FiFileText />
+                    </div>
+                    <div className="upload-meta">
+                      <h4>{upload.title}</h4>
+                      <span>{upload.category}</span>
+                    </div>
                   </div>
-                  <div className="upload-meta">
-                    <h4>{upload.title}</h4>
-                    <span>{upload.category}</span>
-                  </div>
+                  <span className="upload-time">
+                    {upload.createdAt ? new Date(upload.createdAt).toLocaleDateString() : 'Just now'}
+                  </span>
                 </div>
-                <span className="upload-time">{upload.time}</span>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
 
