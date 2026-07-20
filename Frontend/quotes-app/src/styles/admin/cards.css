@@ -1,0 +1,182 @@
+.stat-card {
+  background: var(--glass-card);
+  backdrop-filter: var(--blur-medium);
+  -webkit-backdrop-filter: var(--blur-medium);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-xl);
+  padding: var(--space-md) var(--space-md) calc(var(--space-md) + 0.25rem);
+  transition: var(--transition-fast);
+  box-shadow: var(--shadow-md);
+  margin-bottom: var(--space-md);
+}
+
+.stat-card:hover {
+  background: var(--glass-card-hover);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: var(--shadow-lg), 0 1.25rem 2.5rem rgba(59, 130, 246, 0.04);
+}
+
+.stat-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.25rem;
+}
+
+.stat-icon-box {
+  width: 2.5rem;
+  height: 2.5rem;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.125rem;
+  color: var(--accent-blue);
+  transition: var(--transition-fast);
+}
+
+.stat-card:hover .stat-icon-box {
+  color: var(--text-primary);
+  background: rgba(59, 130, 246, 0.1);
+  border-color: rgba(59, 130, 246, 0.2);
+}
+
+.stat-badge {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  padding: 0.25rem 0.625rem;
+  border-radius: 1.25rem;
+  background: rgba(16, 185, 129, 0.06);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.15);
+}
+
+.stat-badge.neutral {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-muted);
+  border: 1px solid var(--border-light);
+}
+
+.stat-info h3 {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-bottom: 0.25rem;
+}
+
+.stat-value {
+  font-size: 1.625rem;
+  font-weight: 700;
+  letter-spacing: -0.0313rem;
+}
+
+.upload-item {
+  background: var(--glass-card);
+  backdrop-filter: var(--blur-medium);
+  -webkit-backdrop-filter: var(--blur-medium);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 0.875rem 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: var(--transition-fast);
+  box-shadow: var(--shadow-sm);
+}
+
+.upload-item:hover {
+  background: var(--glass-card-hover);
+  border-color: var(--border-medium);
+  transform: translateX(0.125rem);
+}
+
+.upload-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.upload-icon-box {
+  font-size: 1rem;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+}
+
+.upload-meta h4 {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 0.125rem;
+}
+
+.upload-meta span {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.upload-time {
+  font-size: 0.75rem;
+  color: var(--text-dimmed);
+}
+
+.action-card {
+  background: var(--glass-card);
+  backdrop-filter: var(--blur-medium);
+  -webkit-backdrop-filter: var(--blur-medium);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 1rem var(--space-md);
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  cursor: pointer;
+  transition: var(--transition-smooth);
+  text-align: left;
+  width: 100%;
+  box-shadow: var(--shadow-sm);
+}
+
+.action-card:hover {
+  transform: translateY(-0.125rem);
+  background: var(--glass-card-hover);
+  border-color: var(--border-active);
+  box-shadow: var(--shadow-md), var(--shadow-glow);
+}
+
+.action-icon-box {
+  width: 2.625rem;
+  height: 2.625rem;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.125rem;
+  color: var(--accent-blue);
+  flex-shrink: 0;
+  transition: var(--transition-fast);
+}
+
+.action-card:hover .action-icon-box {
+  background: var(--accent-gradient);
+  color: var(--text-primary);
+  border-color: transparent;
+  box-shadow: 0 0.25rem 0.625rem rgba(59, 130, 246, 0.25);
+}
+
+.action-info h4 {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 0.1875rem;
+}
+
+.action-info p {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}

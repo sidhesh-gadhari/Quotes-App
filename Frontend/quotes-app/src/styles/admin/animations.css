@@ -1,0 +1,22 @@
+/* ==========================================================================
+   GLOBAL UNIQUE STORAGE PLATFORM ANIMATIONS
+   ========================================================================== */
+@keyframes floatBlue {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(2.5rem, 3.75rem) scale(1.08); }
+}
+
+@keyframes floatPurple {
+  0% { transform: translate(0, 0) scale(1.05); }
+  100% { transform: translate(-3.125rem, -2.5rem) scale(0.95); }
+}
+
+@keyframes floatCyan {
+  0% { transform: translate(0, 0) scale(0.9); }
+  100% { transform: translate(1.875rem, -1.875rem) scale(1.1); }
+}
+
+@keyframes slideInBar {
+  from { transform: translateY(0.9375rem); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}

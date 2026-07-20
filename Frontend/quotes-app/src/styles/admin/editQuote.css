@@ -1,0 +1,168 @@
+.cms-edit-media-block {
+  display: flex;
+  gap: var(--space-sm);
+  flex-direction: column;
+}
+
+.cms-media-preview-frame {
+  width: 100%;
+  height: 10rem;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid var(--border-medium);
+}
+
+.cms-media-preview-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cms-media-preview-frame.video-tint {
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cms-metadata-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.875rem var(--space-md);
+}
+
+.metadata-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.meta-label {
+  font-size: 0.65625rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.meta-value {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.meta-value.font-mono {
+  font-family: SFMono-Regular, Consolas, monospace;
+  color: var(--accent-cyan);
+}
+
+.cms-editor-bottom-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border-light);
+}
+
+@media (max-width: 61.9375rem) { /* 991px */
+  .cms-edit-media-block {
+    flex-direction: column;
+  }
+}
+
+/* ==========================================================================
+   PRODUCTION APP WORKFLOW IMMUNITY SYSTEM (MOBILE FIXED FLOORS OVERRIDES)
+   ========================================================================== */
+@media (max-width: 48rem) { /* 768px Threshold Pass */
+  
+  /* Enforces layout scaling room over the component base wrapper */
+  .add-quote-view {
+    padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)) !important;
+    box-sizing: border-box !important;
+  }
+
+  .cms-metadata-grid {
+    grid-template-columns: 1fr;
+    gap: var(--space-xs);
+  }
+
+  /* Structural redirection converting footer nodes into absolute view blocks */
+  .cms-editor-bottom-bar {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    background: var(--glass-sidebar) !important;
+    backdrop-filter: var(--blur-deep) !important;
+    -webkit-backdrop-filter: var(--blur-deep) !important;
+    border-top: 1px solid var(--border-medium) !important;
+    box-shadow: 0 -4px 25px rgba(0, 0, 0, 0.25) !important;
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: var(--space-sm) !important;
+    padding: 1rem var(--space-md) calc(1rem + env(safe-area-inset-bottom)) var(--space-md) !important;
+    z-index: 500 !important;
+  }
+
+  .cms-editor-bottom-bar button,
+  .cms-editor-bottom-bar div {
+    width: 100% !important;
+    margin: 0 !important;
+  }
+
+  .cms-editor-bottom-bar div {
+    display: contents !important; /* Dissolves desktop nested wrappers cleanly */
+  }
+
+  .cms-editor-bottom-bar .action-btn,
+  .cms-editor-bottom-bar .db-primary-btn {
+    height: 2.75rem !important;
+    font-size: 0.875rem !important;
+  }
+}
+
+.cms-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 600;
+  display: grid;
+  place-items: center;
+  padding: var(--space-md);
+  background: rgba(4, 6, 10, 0.72);
+  backdrop-filter: blur(0.25rem);
+}
+
+.cms-modal-frame {
+  width: min(100%, 28rem);
+  padding: var(--space-md);
+  border: 1px solid var(--border-active);
+  border-radius: var(--radius-md);
+  background: var(--glass-sidebar);
+  box-shadow: var(--shadow-lg);
+}
+
+.cms-modal-header, .cms-modal-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.cms-modal-header h3 {
+  font-size: 1.125rem; 
+}
+.modal-alert-icon { 
+  color: var(--accent-blue); 
+}
+.cms-modal-body { 
+  margin: var(--space-md) 0; 
+  color: var(--text-secondary); 
+  line-height: 1.5; 
+}
+.cms-modal-actions { 
+  justify-content: flex-end; 
+}

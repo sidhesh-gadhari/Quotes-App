@@ -1,0 +1,48 @@
+import 'dotenv/config';
+
+import app from './App.js';
+import { connectDatabase } from './config/Db.js';
+
+// 1. UNCAUGHT EXCEPTION BOUNDARY GUARD
+// Catches synchronous programming faults before they compromise process integrity
+process.on('uncaughtException', (err) => {
+    console.error('UNCAUGHT EXCEPTION SYSTEM EMERGENCY CRASH -> Purging server layer...');
+    console.error(err.name, err.message, err.stack);
+    process.exit(1);
+});
+
+// 2. CONNECT STORAGE ARCHITECTURE
+connectDatabase();
+
+// 3. ESTABLISH HTTP SOCKET LISTENER
+const PORT = process.env.PORT || 5000;
+const server = app.listen(PORT, () => {
+    console.log(`====================================================`);
+    console.log(` SERVER OPERATIONAL RUNNING ON PORT: ${PORT}`);
+    console.log(` ACTIVE PROFILE CONFIGURATION TARGET: ${process.env.NODE_ENV || 'development'}`);
+    console.log(`====================================================`);
+});
+
+// 4. UNHANDLED ASYNCHRONOUS PROMISE REJECTION WRAPPER
+// Catches unhandled promise bugs and safely tears down the runtime process
+process.on('unhandledRejection', (err) => {
+    console.error('UNHANDLED REJECTION DETECTED -> Triggering structured teardown...');
+    console.error(err.name, err.message);
+    server.close(() => {
+        process.exit(1);
+    });
+});
+
+// 5. SYSTEM GRACEFUL SHUTDOWN SIGNAL MANAGEMENT
+// Standardized process lifecycle handles to prevent active database pool corruption
+const handleGracefulShutdown = (signal) => {
+    console.log(`Received ${signal}. Gracefully decommissioning system processing loops...`);
+    server.close(() => {
+        console.log('HTTP network pools fully released.');
+        // Mongoose closes down automatically when Node unbinds the master process loop
+        process.exit(0);
+    });
+};
+
+process.on('SIGTERM', () => handleGracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => handleGracefulShutdown('SIGINT'));

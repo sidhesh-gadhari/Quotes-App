@@ -1,0 +1,615 @@
+import { useState } from 'react';
+import PageHeader from '../../components/Admin/PageHeader';
+import GlassCard from '../../components/Admin/GlassCard';
+import SectionTitle from '../../components/Admin/SectionTitle';
+import { 
+  FiUser, FiSliders, FiMonitor, FiCamera, FiGlobe, 
+  FiLock, FiEye, FiEyeOff, FiTrendingUp, FiUploadCloud, 
+  FiBell, FiAlertTriangle, FiDownload, FiRefreshCw, FiTrash2 
+} from 'react-icons/fi';
+import { useTheme } from '../../context/ThemeContext';
+import '../../styles/admin/settings.css';
+
+const Settings = () => {
+  const { theme, setTheme } = useTheme();
+
+  // --- EXISTING COMPONENT STATES ---
+  const [adminName, setAdminName] = useState('Sarah Connor');
+  const [adminEmail, setAdminEmail] = useState('sarah.connor@quoteverse.io');
+  const [adminRole] = useState('Senior Editor');
+  const [siteName, setSiteName] = useState('QuoteVerse');
+  const [siteDesc, setSiteDesc] = useState('Discover quotes that inspire your day.');
+  const [defaultStatus, setDefaultStatus] = useState('Draft'); 
+  const [defaultVisibility, setDefaultVisibility] = useState('Public'); 
+  const [defaultCategory, setDefaultCategory] = useState('Life');
+  const [isFeaturedDefault, setIsFeaturedDefault] = useState(false);
+
+  // Security
+  const [showCurrentPass, setShowCurrentPass] = useState(false);
+  const [showNewPass, setShowNewPass] = useState(false);
+  const [showConfirmPass, setShowConfirmPass] = useState(false);
+
+  // Dashboard Preferences
+  const [cardsPerPage, setCardsPerPage] = useState('12');
+  const [defaultView, setDefaultView] = useState('grid');
+  const [showStats, setShowStats] = useState(true);
+  const [showActivity, setShowActivity] = useState(true);
+  const [compactMode, setCompactMode] = useState(false);
+
+  // Upload Preferences
+  const [maxImageSize, setMaxImageSize] = useState('5MB');
+  const [maxVideoSize, setMaxVideoSize] = useState('25MB');
+  const [allowedFormats, setAllowedFormats] = useState('JPEG, PNG, MP4');
+  const [autoCompress, setAutoCompress] = useState(true);
+  const [lazyLoad, setLazyLoad] = useState(true);
+
+  // Notification Settings
+  const [emailNotif, setEmailNotif] = useState(true);
+  const [browserNotif, setBrowserNotif] = useState(true);
+  const [weeklySummary, setWeeklySummary] = useState(false);
+  const [securityAlerts, setSecurityAlerts] = useState(true);
+  const [marketingEmails, setMarketingEmails] = useState(false);
+  const [saveMessage, setSaveMessage] = useState('Unsaved parameters detected');
+
+  const saveSettings = () => {
+    setSaveMessage('Changes saved for this session');
+  };
+
+  const themes = [
+    { value: 'light', label: 'Light' },
+    { value: 'dark', label: 'Dark' }
+  ];
+  const categories = ['Life', 'Success', 'Motivational', 'Love', 'Business', 'Education'];
+
+  return (
+    <div className="settings-view">
+      <PageHeader 
+        title="Settings"
+        subtitle="Configure your QuoteVerse CMS preferences."
+      />
+
+      <div className="settings-grid-layout">
+        
+        {/* LEFT COLUMN */}
+        <div className="settings-workspace-column">
+          {/* Profile Settings */}
+          <GlassCard>
+            <SectionTitle 
+              icon={<FiUser />} 
+              title="Profile Settings"
+              description="Manage your profile information."
+            />
+            
+            <div className="settings-profile-card">
+              <div className="settings-avatar-container">
+                <img 
+                  src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80" 
+                  alt="Admin Avatar Badge"
+                  className="settings-profile-avatar"
+                />
+                <button type="button" className="settings-avatar-edit-trigger" aria-label="Upload New Picture">
+                  <FiCamera />
+                </button>
+              </div>
+
+              <div className="settings-profile-details">
+                <div className="form-group-element">
+                  <label htmlFor="settings-name">Admin Name</label>
+                  <input 
+                    id="settings-name"
+                    type="text" 
+                    className="form-input-control"
+                    value={adminName}
+                    onChange={(e) => setAdminName(e.target.value)}
+                  />
+                </div>
+
+                <div className="form-group-element">
+                  <label htmlFor="settings-role">System Role</label>
+                  <input 
+                    id="settings-role"
+                    type="text" 
+                    className="form-input-control"
+                    value={adminRole}
+                    disabled
+                  />
+                </div>
+
+                <div className="form-group-element">
+                  <label htmlFor="settings-email">Email Address</label>
+                  <input 
+                    id="settings-email"
+                    type="email" 
+                    className="form-input-control"
+                    value={adminEmail}
+                    onChange={(e) => setAdminEmail(e.target.value)}
+                  />
+                </div>
+
+                <button type="button" className="action-btn settings-profile-edit-btn">
+                  Edit Profile
+                </button>
+              </div>
+            </div>
+          </GlassCard>
+
+          {/* CMS Configuration */}
+          <GlassCard>
+            <SectionTitle
+              icon={<FiGlobe />}
+              title="CMS Configuration"
+              description="Configure your website settings."
+            />
+            
+            <div className="cms-settings-form">
+              <div className="form-group-element">
+                <label htmlFor="site-name">Site Name</label>
+                <input
+                  id="site-name"
+                  type="text"
+                  className="form-input-control"
+                  value={siteName}
+                  onChange={(e) => setSiteName(e.target.value)}
+                />
+              </div>
+
+              <div className="form-group-element">
+                <label htmlFor="site-description">Site Description</label>
+                <textarea
+                  id="site-description"
+                  className="form-input-control"
+                  rows="3"
+                  value={siteDesc}
+                  onChange={(e) => setSiteDesc(e.target.value)}
+                />
+              </div>
+
+              <div className="form-group-element">
+                <label htmlFor="site-theme">Theme</label>
+                <select
+                  id="site-theme"
+                  className="form-input-control"
+                  value={theme}
+                  onChange={(e) => setTheme(e.target.value)}
+                >
+                  {themes.map((t) => (
+                    <option key={t.value} value={t.value}>{t.label}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </GlassCard>
+
+          {/* Security Settings */}
+          <GlassCard>
+            <SectionTitle 
+              icon={<FiLock />} 
+              title="Security Settings"
+              description="Update your credentials and security settings."
+            />
+            
+            <div className="cms-settings-form">
+              <div className="form-group-element">
+                <label htmlFor="curr-pass">Current Password</label>
+                <div className="password-input-wrapper">
+                  <input 
+                    id="curr-pass"
+                    type={showCurrentPass ? 'text' : 'password'}
+                    className="form-input-control"
+                    placeholder="••••••••"
+                  />
+                  <button 
+                    type="button" 
+                    className="password-toggle-eye"
+                    onClick={() => setShowCurrentPass(!showCurrentPass)}
+                  >
+                    {showCurrentPass ? <FiEyeOff /> : <FiEye />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="form-group-element">
+                <label htmlFor="new-pass">New Password</label>
+                <div className="password-input-wrapper">
+                  <input 
+                    id="new-pass"
+                    type={showNewPass ? 'text' : 'password'}
+                    className="form-input-control"
+                    placeholder="••••••••"
+                  />
+                  <button 
+                    type="button" 
+                    className="password-toggle-eye"
+                    onClick={() => setShowNewPass(!showNewPass)}
+                  >
+                    {showNewPass ? <FiEyeOff /> : <FiEye />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="form-group-element">
+                <label htmlFor="conf-pass">Confirm New Password</label>
+                <div className="password-input-wrapper">
+                  <input 
+                    id="conf-pass"
+                    type={showConfirmPass ? 'text' : 'password'}
+                    className="form-input-control"
+                    placeholder="••••••••"
+                  />
+                  <button 
+                    type="button" 
+                    className="password-toggle-eye"
+                    onClick={() => setShowConfirmPass(!showConfirmPass)}
+                  >
+                    {showConfirmPass ? <FiEyeOff /> : <FiEye />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="settings-action-btn-row">
+                <button type="button" className="action-btn">
+                  Discard Changes
+                </button>
+                <button type="button" className="db-primary-btn blue-accent-override">
+                  Update Password
+                </button>
+              </div>
+            </div>
+          </GlassCard>
+
+          {/* Notification Settings */}
+          <GlassCard>
+            <SectionTitle 
+              icon={<FiBell />} 
+              title="Notification Settings"
+              description="Manage your notifications."
+            />
+            
+            <div className="cms-settings-form-toggles">
+              <div className="cms-toggle-row">
+                <div className="toggle-label-group">
+                  <span className="toggle-main-text">Email Notifications</span>
+                  <span className="toggle-sub-text">Receive notifications via email.</span>
+                </div>
+                <label className="premium-switch-wrap">
+                  <input type="checkbox" checked={emailNotif} onChange={(e) => setEmailNotif(e.target.checked)} />
+                  <span className="premium-switch-slider"></span>
+                </label>
+              </div>
+
+              <div className="cms-toggle-row">
+                <div className="toggle-label-group">
+                  <span className="toggle-main-text">Browser Notifications</span>
+                  <span className="toggle-sub-text">Allow notifications in the browser.</span>
+                </div>
+                <label className="premium-switch-wrap">
+                  <input type="checkbox" checked={browserNotif} onChange={(e) => setBrowserNotif(e.target.checked)} />
+                  <span className="premium-switch-slider"></span>
+                </label>
+              </div>
+
+              <div className="cms-toggle-row">
+                <div className="toggle-label-group">
+                  <span className="toggle-main-text">Weekly Summary</span>
+                  <span className="toggle-sub-text">Receive a summary of activity every week.</span>
+                </div>
+                <label className="premium-switch-wrap">
+                  <input type="checkbox" checked={weeklySummary} onChange={(e) => setWeeklySummary(e.target.checked)} />
+                  <span className="premium-switch-slider"></span>
+                </label>
+              </div>
+
+              <div className="cms-toggle-row">
+                <div className="toggle-label-group">
+                  <span className="toggle-main-text">Security Alerts</span>
+                  <span className="toggle-sub-text">Receive alerts for security events.</span>
+                </div>
+                <label className="premium-switch-wrap">
+                  <input type="checkbox" checked={securityAlerts} onChange={(e) => setSecurityAlerts(e.target.checked)} />
+                  <span className="premium-switch-slider"></span>
+                </label>
+              </div>
+
+              <div className="cms-toggle-row">
+                <div className="toggle-label-group">
+                  <span className="toggle-main-text">Marketing Emails</span>
+                  <span className="toggle-sub-text">Receive marketing updates.</span>
+                </div>
+                <label className="premium-switch-wrap">
+                  <input type="checkbox" checked={marketingEmails} onChange={(e) => setMarketingEmails(e.target.checked)} />
+                  <span className="premium-switch-slider"></span>
+                </label>
+              </div>
+            </div>
+          </GlassCard>
+        </div>
+
+        {/* RIGHT COLUMN */}
+        <div className="settings-workspace-column">
+          {/* System Information */}
+          <GlassCard>
+            <SectionTitle 
+              icon={<FiMonitor />} 
+              title="System Information"
+              description="View system information."
+            />
+            
+            <div className="cms-metadata-grid">
+              <div className="metadata-item">
+                <span className="meta-label-settings">Platform</span>
+                <span className="meta-value">QuoteVerse CMS</span>
+              </div>
+              <div className="metadata-item">
+                <span className="meta-label-settings">Version</span>
+                <span className="meta-value font-mono">1.0.0</span>
+              </div>
+              <div className="metadata-item">
+                <span className="meta-label-settings">Environment</span>
+                <span className="meta-value font-mono value-active-status">Production</span>
+              </div>
+            </div>
+          </GlassCard>
+
+          {/* Quote Defaults */}
+          <GlassCard>
+            <SectionTitle
+              icon={<FiSliders />}
+              title="Quote Defaults"
+              description="Configure default behavior for newly created content."
+            />
+
+            <div className="cms-settings-form">
+              <div className="form-group-element">
+                <label>Default Status</label>
+                <div className="segmented-switch">
+                  <button
+                    type="button"
+                    className={defaultStatus === 'Draft' ? 'active' : ''}
+                    onClick={() => setDefaultStatus('Draft')}
+                  >
+                    Draft
+                  </button>
+                  <button
+                    type="button"
+                    className={defaultStatus === 'Published' ? 'active' : ''}
+                    onClick={() => setDefaultStatus('Published')}
+                  >
+                    Published
+                  </button>
+                </div>
+              </div>
+
+              <div className="form-group-element">
+                <label>Default Visibility</label>
+                <div className="segmented-switch">
+                  <button
+                    type="button"
+                    className={defaultVisibility === 'Public' ? 'active' : ''}
+                    onClick={() => setDefaultVisibility('Public')}
+                  >
+                    Public
+                  </button>
+                  <button
+                    type="button"
+                    className={defaultVisibility === 'Private' ? 'active' : ''}
+                    onClick={() => setDefaultVisibility('Private')}
+                  >
+                    Private
+                  </button>
+                </div>
+              </div>
+
+              <div className="form-group-element">
+                <label htmlFor="default-category">Default Category</label>
+                <select
+                  id="default-category"
+                  className="form-input-control"
+                  value={defaultCategory}
+                  onChange={(e) => setDefaultCategory(e.target.value)}
+                >
+                  {categories.map((cat) => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="cms-toggle-row">
+                <div className="toggle-label-group">
+                  <span className="toggle-main-text">Featured By Default</span>
+                  <span className="toggle-sub-text">Automatically feature new quotes.</span>
+                </div>
+                <label className="premium-switch-wrap">
+                  <input
+                    type="checkbox"
+                    checked={isFeaturedDefault}
+                    onChange={(e) => setIsFeaturedDefault(e.target.checked)}
+                  />
+                  <span className="premium-switch-slider"></span>
+                </label>
+              </div>
+            </div>
+          </GlassCard>
+
+          {/* Dashboard Preferences */}
+          <GlassCard>
+            <SectionTitle 
+              icon={<FiTrendingUp />} 
+              title="Dashboard Preferences"
+              description="Customize your dashboard layout."
+            />
+            
+            <div className="cms-settings-form">
+              <div className="cms-form-grid-2col">
+                <div className="form-group-element">
+                  <label htmlFor="cards-per-page">Cards Per Page</label>
+                  <select 
+                    id="cards-per-page" 
+                    className="form-input-control"
+                    value={cardsPerPage}
+                    onChange={(e) => setCardsPerPage(e.target.value)}
+                  >
+                    <option value="12">12 Items</option>
+                    <option value="24">24 Items</option>
+                    <option value="48">48 Items</option>
+                  </select>
+                </div>
+                <div className="form-group-element">
+                  <label htmlFor="default-view">Default Layout View</label>
+                  <select 
+                    id="default-view" 
+                    className="form-input-control"
+                    value={defaultView}
+                    onChange={(e) => setDefaultView(e.target.value)}
+                  >
+                    <option value="grid">Grid Presentation</option>
+                    <option value="table">Tabular Index</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="cms-toggle-row">
+                <div className="toggle-label-group">
+                  <span className="toggle-main-text">Show Statistics</span>
+                  <span className="toggle-sub-text">Render operational metrics panels on the master screen.</span>
+                </div>
+                <label className="premium-switch-wrap">
+                  <input type="checkbox" checked={showStats} onChange={(e) => setShowStats(e.target.checked)} />
+                  <span className="premium-switch-slider"></span>
+                </label>
+              </div>
+
+              <div className="cms-toggle-row">
+                <div className="toggle-label-group">
+                  <span className="toggle-main-text">Show Recent Activity</span>
+                  <span className="toggle-sub-text">Keep file streaming logs and ingestion charts operational.</span>
+                </div>
+                <label className="premium-switch-wrap">
+                  <input type="checkbox" checked={showActivity} onChange={(e) => setShowActivity(e.target.checked)} />
+                  <span className="premium-switch-slider"></span>
+                </label>
+              </div>
+
+              <div className="cms-toggle-row">
+                <div className="toggle-label-group">
+                  <span className="toggle-main-text">Compact Mode</span>
+                  <span className="toggle-sub-text">Slightly minimize global line heights to optimize data density limits.</span>
+                </div>
+                <label className="premium-switch-wrap">
+                  <input type="checkbox" checked={compactMode} onChange={(e) => setCompactMode(e.target.checked)} />
+                  <span className="premium-switch-slider"></span>
+                </label>
+              </div>
+            </div>
+          </GlassCard>
+
+          {/* Upload Preferences */}
+          <GlassCard>
+            <SectionTitle 
+              icon={<FiUploadCloud />} 
+              title="Upload Preferences"
+              description="Configure file upload limits."
+            />
+            
+            <div className="cms-settings-form">
+              <div className="cms-form-grid-2col">
+                <div className="form-group-element">
+                  <label htmlFor="max-img-size">Max Image Size</label>
+                  <select id="max-img-size" className="form-input-control" value={maxImageSize} onChange={(e) => setMaxImageSize(e.target.value)}>
+                    <option value="5MB">5 MB</option>
+                    <option value="10MB">10 MB</option>
+                    <option value="20MB">20 MB</option>
+                  </select>
+                </div>
+                <div className="form-group-element">
+                  <label htmlFor="max-vid-size">Max Video Size</label>
+                  <select id="max-vid-size" className="form-input-control" value={maxVideoSize} onChange={(e) => setMaxVideoSize(e.target.value)}>
+                    <option value="25MB">25 MB</option>
+                    <option value="50MB">50 MB</option>
+                    <option value="100MB">100 MB</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="form-group-element">
+                <label htmlFor="allowed-formats">Allowed Asset Formats</label>
+                <input id="allowed-formats" type="text" className="form-input-control" value={allowedFormats} onChange={(e) => setAllowedFormats(e.target.value)} />
+              </div>
+
+              <div className="cms-toggle-row">
+                <div className="toggle-label-group">
+                  <span className="toggle-main-text">Auto Compress Images</span>
+                  <span className="toggle-sub-text">Automatically compress images to save space.</span>
+                </div>
+                <label className="premium-switch-wrap">
+                  <input type="checkbox" checked={autoCompress} onChange={(e) => setAutoCompress(e.target.checked)} />
+                  <span className="premium-switch-slider"></span>
+                </label>
+              </div>
+
+              <div className="cms-toggle-row">
+                <div className="toggle-label-group">
+                  <span className="toggle-main-text">Enable Lazy Loading</span>
+                  <span className="toggle-sub-text">Defer media loading to improve page speed.</span>
+                </div>
+                <label className="premium-switch-wrap">
+                  <input type="checkbox" checked={lazyLoad} onChange={(e) => setLazyLoad(e.target.checked)} />
+                  <span className="premium-switch-slider"></span>
+                </label>
+              </div>
+            </div>
+          </GlassCard>
+
+          {/* Danger Zone */}
+          <GlassCard className="danger-zone-card">
+            <SectionTitle 
+              icon={<FiAlertTriangle />} 
+              title="Danger Zone"
+              description="Irreversible systems configuration changes and profile deletions."
+            />
+            
+            <div className="danger-zone-actions-list">
+              <div className="danger-action-item">
+                <div className="danger-info-block">
+                  <h5>Export All Content Data</h5>
+                  <p>Download your complete compiled metadata matrix array into a unified JSON schema.</p>
+                </div>
+                <button type="button" className="action-btn danger-trigger-btn"><FiDownload /><span>Export</span></button>
+              </div>
+
+              <div className="danger-action-item">
+                <div className="danger-info-block">
+                  <h5>Reset CMS Configuration</h5>
+                  <p>Purge all structural settings adjustments back to factory system variable states.</p>
+                </div>
+                <button type="button" className="action-btn danger-trigger-btn"><FiRefreshCw /><span>Reset</span></button>
+              </div>
+
+              <div className="danger-action-item destructive">
+                <div className="danger-info-block">
+                  <h5>Delete Administrator Account</h5>
+                  <p>Permanently remove your authorization node. All cloud record logs become unreachable.</p>
+                </div>
+                <button type="button" className="btn-destructive"><FiTrash2 /><span>Delete</span></button>
+              </div>
+            </div>
+          </GlassCard>
+        </div>
+
+      </div>
+
+      {/* STICKY SAVE BAR */}
+      <div className="cms-sticky-save-bar">
+        <div className="save-bar-inner">
+          <span className="save-bar-hint-text" role="status">{saveMessage}</span>
+          <div className="save-bar-actions-group">
+            <button type="button" className="action-btn" onClick={() => setSaveMessage('Changes discarded')}>Cancel</button>
+            <button type="button" className="action-btn" onClick={() => window.location.reload()}>Reset</button>
+            <button type="button" className="db-primary-btn save-bar-btn-primary" onClick={saveSettings}>Save Changes</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default Settings;

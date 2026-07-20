@@ -1,0 +1,109 @@
+import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import api from '../api/axios';
+
+const AuthContext = createContext(null);
+
+export function AuthProvider({ children }) {
+    const [user, setUser] = useState(null);
+    const [loading, setLoading] = useState(true);
+
+    const isAuthenticated = !!user;
+
+    /**
+     * Reusable session synchronization worker.
+     * Only impacts state if a definitive 401 response is acknowledged.
+     */
+    const restoreSession = useCallback(async () => {
+        try {
+            const response = await api.get('/auth/session');
+            // Validated against backend controller contract: user profile is response.data.data
+            const userData = response.data?.data;
+            setUser(userData || null);
+            return { success: true, user: userData };
+        } catch (error) {
+            // Drop state ONLY when the server confirms the credentials/session are explicitly unauthorized
+            if (error.response?.status === 401) {
+                setUser(null);
+                return { success: false, user: null };
+            }
+            
+            // For network Drops, 5xx server issues, or timeouts, preserve the state and bubble the error up
+            throw error.response?.data || { message: 'Network connection failure while verifying session.' };
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    const signup = useCallback(async (credentials) => {
+        try {
+            const response = await api.post('/auth/signup', credentials);
+            return response.data;
+        } catch (error) {
+            throw error.response?.data || { message: 'Registration failed due to a network error.' };
+        }
+    }, []);
+
+    const login = useCallback(async (credentials) => {
+        try {
+            await api.post('/auth/login', credentials);
+            // Streamlined return sequence: hands implementation tracking over to restoreSession
+            return restoreSession();
+        } catch (error) {
+            throw error.response?.data || { message: 'Authentication failed due to a network error.' };
+        }
+    }, [restoreSession]);
+
+    const logout = useCallback(async () => {
+        try {
+            await api.post('/auth/logout');
+            return { success: true };
+        } catch (error) {
+            throw error.response?.data || { message: 'Logout processing encountered a server failure.' };
+        } finally {
+            setUser(null);
+        }
+    }, []);
+
+    const startGoogleLogin = useCallback(() => {
+        const backendBaseUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3000/api/v1';
+        window.location.href = `${backendBaseUrl}/auth/google`;
+    }, []);
+
+    // Simplified startup lifecycle hook: unused flags removed, errors are handled gracefully
+    useEffect(() => {
+        async function initializeAuthentication() {
+            try {
+                await restoreSession();
+            } catch (error) {
+                console.error('[Auth System Initialization Warning]:', error.message || error);
+            }
+        }
+
+        initializeAuthentication();
+    }, [restoreSession]);
+
+    const contextValue = {
+        user,
+        loading,
+        isAuthenticated,
+        restoreSession,
+        signup,
+        login,
+        logout,
+        startGoogleLogin
+    };
+
+    return (
+        <AuthContext.Provider value={contextValue}>
+            {children}
+        </AuthContext.Provider>
+    );
+}
+
+export function useAuth() {
+    const context = useContext(AuthContext);
+    if (!context) {
+        throw new Error('useAuth must be executed within an active AuthProvider structure.');
+    }
+    return context;
+}

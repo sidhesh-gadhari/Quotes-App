@@ -1,0 +1,45 @@
+import { NavLink, useNavigate } from 'react-router-dom';
+import { FiGrid, FiPlusCircle, FiLayers, FiSettings, FiLogOut, FiFeather } from 'react-icons/fi';
+
+const Sidebar = ({ onNavigate }) => {
+  const navigate = useNavigate();
+  return (
+    <aside className="admin-sidebar">
+      <div className="sidebar-brand">
+        <FiFeather className="brand-icon" />
+        <span className="brand-name">QuoteVerse CMS</span>
+      </div>
+
+      <nav className="sidebar-nav">
+        <NavLink to="/admin" end onClick={onNavigate} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
+          <FiGrid className="nav-icon" />
+          <span>Dashboard</span>
+        </NavLink>
+        
+        <NavLink to="/admin/add-quote" onClick={onNavigate} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
+          <FiPlusCircle className="nav-icon" />
+          <span>Add Quote</span>
+        </NavLink>
+
+        <NavLink to="/admin/manage-quotes" onClick={onNavigate} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
+          <FiLayers className="nav-icon" />
+          <span>Manage Quotes</span>
+        </NavLink>
+
+        <NavLink to="/admin/settings" onClick={onNavigate} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
+          <FiSettings className="nav-icon" />
+          <span>Settings</span>
+        </NavLink>
+      </nav>
+
+      <div className="sidebar-footer">
+        <button type="button" className="logout-btn" onClick={() => { onNavigate(); navigate('/login'); }}>
+          <FiLogOut className="nav-icon" />
+          <span>Logout</span>
+        </button>
+      </div>
+    </aside>
+  );
+};
+
+export default Sidebar;

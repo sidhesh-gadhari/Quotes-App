@@ -1,0 +1,87 @@
+/* ==========================================================================
+   7. SAAS CORE INTEGRATED DASHBOARD COMPONENTS
+   ========================================================================== */
+.db-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: calc(var(--space-lg) + 0.75rem);
+  gap: var(--space-md);
+}
+
+.db-title h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.0375rem;
+  margin-bottom: 0.25rem;
+}
+
+.db-title p {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+.db-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-md);
+  margin-bottom: var(--space-xl);
+}
+
+.db-split-layout {
+  display: grid;
+  grid-template-columns: 1.5fr 1.5fr;
+  gap: var(--space-xl);
+  align-items: start;
+}
+
+.db-section-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.025rem;
+  margin-bottom: var(--space-md);
+  color: var(--text-primary);
+}
+
+.uploads-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.actions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+/* TABLET LAYOUT ENGINE REBALANCING */
+@media (max-width: 61.9375rem) { /* 991px */
+  .db-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-sm);
+  }
+
+  .db-split-layout {
+    grid-template-columns: 1fr;
+    row-gap: 1.5rem;
+  }
+}
+
+/* MOBILE PHONE ERGONOMIC REBALANCING */
+@media (max-width: 35.9375rem) { /* 575px */
+  .db-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-sm);
+  }
+
+  .db-header .db-primary-btn {
+    width: 100%;
+    text-align: center;
+  }
+
+  .db-stats-grid {
+    grid-template-columns: 1fr;
+  }
+}

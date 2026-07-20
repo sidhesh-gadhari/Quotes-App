@@ -1,0 +1,57 @@
+/* ==========================================================================
+   14. PRODUCTION ARCHITECTURE RESPONSIVE BREAKPOINTS ENGINE
+   ========================================================================== */
+
+/* LAPTOP VIEWPORT MATRIX REFINEMENTS */
+@media (max-width: 74.9375rem) { /* 1199px */
+  :root {
+    --space-xl: 2.5rem;
+  }
+}
+
+/* TABLET PREMIUM DEVICE OVERLAYS */
+@media (max-width: 61.9375rem) { /* 991px */
+  :root {
+    --sidebar-width: 0rem;
+    --space-xl: 1.5rem;
+  }
+
+  .admin-sidebar {
+    transform: translateX(-100%);
+    width: 17.5rem;
+    box-shadow: none;
+  }
+
+  .admin-sidebar.open {
+    transform: translateX(0);
+    box-shadow: 20px 0 40px rgba(4, 6, 10, 0.6);
+  }
+
+  .admin-main {
+    margin-left: 0;
+  }
+
+  .menu-toggle {
+    display: flex;
+  }
+}
+
+/* COMPACT SMARTPHONE SCREEN GLOBAL HOOK OVERRIDES */
+@media (max-width: 35.9375rem) { /* 575px */
+  :root {
+    --topbar-height: 4.375rem;
+  }
+
+  .topbar-left {
+    display: none;
+  }
+
+  .profile-info {
+    display: none;
+  }
+
+  .admin-profile {
+    border-left: none;
+    padding-left: 0;
+  }
+}

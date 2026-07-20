@@ -1,0 +1,84 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import morgan from 'morgan';
+import cookieParser from 'cookie-parser';
+import authRouter from './routes/Auth.routes.js';
+
+const app = express();
+
+// 1. GLOBAL SECURITY LAYER
+app.use(helmet());
+
+// 2. DOMAIN REUSE / CROSS-ORIGIN ACCESS MANAGER
+const allowedOrigins = [
+    process.env.FRONTEND_URL,
+    'http://localhost:5173', // Default local Vite dev address target
+    'http://localhost:3000'
+];
+
+app.use(cors({
+    origin: function (origin, callback) {
+        // Allow requests with no origin like mobile apps or curl requests
+        if (!origin) return callback(null, true);
+        if (allowedOrigins.indexOf(origin) !== -1 || process.env.NODE_ENV !== 'production') {
+            callback(null, true);
+        } else {
+            callback(new Error('Blocked by CORS policy layer.'));
+        }
+    },
+    credentials: true, // Crucial for parsing/sending single HttpOnly cookie states
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
+}));
+
+// 3. HTTP LOGGING PIPELINE LOGS
+if (process.env.NODE_ENV === 'development') {
+    app.use(morgan('dev'));
+} else {
+    app.use(morgan('combined'));
+}
+
+// 4. PAYLOAD STRUCTURAL PARSERS & COOKIE MANAGER
+app.use(express.json({ limit: '16kb' }));
+app.use(express.urlencoded({ extended: true, limit: '16kb' }));
+app.use(cookieParser());
+
+// 5. ISOLATED MASTER DATA API HEALTH-CHECK ROUTE
+app.get('/health', (req, res) => {
+    res.status(200).json({
+        success: true,
+        status: 'UP',
+        message: 'API Running safely in operational state.',
+        timestamp: new Date().toISOString()
+    });
+});
+
+// 6. PRODUCTION API ROUTE MOUNT POINTS
+app.use('/api/v1/auth', authRouter);
+
+// 7. 404 CATCH PIPELINE PREPARATION
+app.use((req, res, next) => {
+    const error = new Error(`Resource context not found - ${req.originalUrl}`);
+    res.statusCode = 404;
+    next(error);
+});
+
+// 8. CENTRALIZED GLOBAL ERROR PROCESSING ENGINE LAYER
+app.use((err, req, res, next) => {
+    const statusCode = err.statusCode || 500;
+    const message = err.message || "Internal Server System Error Interrupt.";
+    
+    res.status(statusCode).json({
+        success: false,
+        message: message,
+        errors: err.errors || [],
+        error: {
+            statusCode: statusCode,
+            status: statusCode >= 400 && statusCode < 500 ? "fail" : "error",
+            ...(process.env.NODE_ENV === "development" && { stack: err.stack })
+        }
+    });
+});
+
+export default app;
