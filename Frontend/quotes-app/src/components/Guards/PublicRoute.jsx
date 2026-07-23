@@ -2,7 +2,7 @@ import { Navigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 
 function PublicRoute({ children }) {
-    const { isAuthenticated, loading } = useAuth();
+    const { isAuthenticated, user, loading } = useAuth();
 
     if (loading) {
         return (
@@ -14,7 +14,7 @@ function PublicRoute({ children }) {
         );
     }
 
-    return isAuthenticated ? <Navigate to="/admin" replace /> : children;
+    return isAuthenticated ? <Navigate to={user?.role === 'Viewer' ? "/quotes" : "/admin"} replace /> : children;
 }
 
 export default PublicRoute;

@@ -58,3 +58,49 @@ export const updatePassword = asyncHandler(async (req, res) => {
     await authService.updatePassword(req.user._id, req.body);
     return res.status(200).json(new ApiResponse(200, null, 'Password updated successfully.'));
 });
+
+// Search user by email address query
+export const searchUserByEmail = asyncHandler(async (req, res) => {
+    const { email } = req.query;
+    if (!email) {
+        return res.status(400).json(new ApiResponse(400, null, 'Email query parameter is required.'));
+    }
+    const user = await authService.searchUserByEmail(email);
+    if (!user) {
+        return res.status(404).json(new ApiResponse(404, null, 'No user found with the provided email.'));
+    }
+    return res.status(200).json(new ApiResponse(200, user, 'User found successfully.'));
+});
+
+// Update user profile details
+export const updateProfile = asyncHandler(async (req, res) => {
+    const updatedUser = await authService.updateProfile(req.user._id, req.body);
+    return res.status(200).json(new ApiResponse(200, updatedUser, 'Profile updated successfully.'));
+});
+
+// Delete user account permanently
+export const deleteAccount = asyncHandler(async (req, res) => {
+    await authService.deleteAccount(req.user._id);
+    res.clearCookie('accessToken', getAccessTokenCookieOptions());
+    res.clearCookie('refreshToken', getRefreshTokenCookieOptions());
+    return res.status(200).json(new ApiResponse(200, null, 'Account deleted successfully.'));
+});
+
+// Verify account code controller
+export const verifyAccount = asyncHandler(async (req, res) => {
+    const { token } = req.body;
+    if (!token) {
+        return res.status(400).json(new ApiResponse(400, null, 'Verification code is required.'));
+    }
+    const updatedUser = await authService.verifyAccount(req.user._id, token);
+    return res.status(200).json(new ApiResponse(200, updatedUser, 'Account verified successfully.'));
+});
+
+// Resend verification code controller
+export const resendVerification = asyncHandler(async (req, res) => {
+    await authService.resendVerification(req.user._id);
+    return res.status(200).json(new ApiResponse(200, null, 'Verification code resent successfully.'));
+});
+
+
+

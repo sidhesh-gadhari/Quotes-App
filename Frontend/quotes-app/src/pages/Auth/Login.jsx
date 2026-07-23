@@ -9,6 +9,7 @@ import { useAuth } from '../../context/AuthContext'; // <-- INTEGRATE CONTEXT
 function Login() {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const [role, setRole] = useState("Viewer");
     const [showPass, setShowPass] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false); // <-- TRACK FORM LOADER LOCALLY
     const navigate = useNavigate();
@@ -24,10 +25,20 @@ function Login() {
         try {
             setIsSubmitting(true);
             // Execute the two-step verification sequence hidden within context (login -> restoreSession)
-            await login({ email, password });
-            
-            // On successful state confirmation, page logic determines navigation
-            navigate('/admin');
+            const result = await login({ email, password });
+            const loggedInRole = result?.user?.role;
+
+            if (role === 'Admin' && loggedInRole === 'Viewer') {
+                alert("This account does not have administrator privileges. Redirecting to Normal User feed.");
+                navigate('/quotes');
+            } else if (role === 'Viewer' && loggedInRole !== 'Viewer') {
+                alert("Administrator account detected. Accessing Admin Dashboard.");
+                navigate('/admin');
+            } else if (loggedInRole === 'Viewer') {
+                navigate('/quotes');
+            } else {
+                navigate('/admin');
+            }
         } catch (error) {
             // Renders backend structural ApiResponse error messages precisely
             alert(error?.message || "Authentication failed. Please check your credentials.");
@@ -43,6 +54,23 @@ function Login() {
                     <div className="auth-header">
                         <h1>Welcome Back</h1>
                         <p>Login to continue.</p>
+                    </div>
+
+                    <div className="role-switch-container">
+                        <button 
+                            type="button" 
+                            className={`role-switch-btn ${role === 'Viewer' ? 'active' : ''}`}
+                            onClick={() => setRole('Viewer')}
+                        >
+                            User
+                        </button>
+                        <button 
+                            type="button" 
+                            className={`role-switch-btn ${role === 'Admin' ? 'active' : ''}`}
+                            onClick={() => setRole('Admin')}
+                        >
+                            Admin
+                        </button>
                     </div>
 
                     <form onSubmit={handleSubmit} className="auth-form">

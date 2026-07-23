@@ -52,6 +52,41 @@ body {
   font-size: 0.95rem;
 }
 
+/* ===== Role Switcher ===== */
+.role-switch-container {
+  display: flex;
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  padding: 0.25rem;
+  border-radius: 0.75rem;
+  margin-bottom: 1.5rem;
+  gap: 0.25rem;
+}
+
+.role-switch-btn {
+  flex: 1;
+  padding: 0.625rem;
+  border-radius: 0.5rem;
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.role-switch-btn.active {
+  background: rgba(255, 255, 255, 0.15);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.role-switch-btn:hover:not(.active) {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.05);
+}
+
 /* ===== Form ===== */
 .auth-form {
   display: flex;
@@ -324,3 +359,13 @@ body {
     font-size: 0.85rem;
   }
 }
+
+/* ===== Verification Spin Animation ===== */
+.spin-animation {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}

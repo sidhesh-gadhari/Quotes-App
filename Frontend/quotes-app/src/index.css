@@ -18,3 +18,16 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   white-space: nowrap;
   border: 0;
 }
+
+/* Compact Mode Styling Engine */
+body.compact-mode .stat-card,
+body.compact-mode .cms-quote-card,
+body.compact-mode .cms-table-row td,
+body.compact-mode .glass-card {
+  padding: 0.5rem 0.75rem !important;
+}
+
+body.compact-mode .cms-title-text {
+  font-size: 0.8125rem !important;
+}
+

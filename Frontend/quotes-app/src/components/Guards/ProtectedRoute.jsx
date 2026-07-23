@@ -2,7 +2,7 @@ import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 
 function ProtectedRoute() {
-    const { isAuthenticated, loading } = useAuth();
+    const { isAuthenticated, user, loading } = useAuth();
 
     if (loading) {
         return (
@@ -14,7 +14,23 @@ function ProtectedRoute() {
         );
     }
 
-    return isAuthenticated ? <Outlet /> : <Navigate to="/login" replace />;
+    if (!isAuthenticated) {
+        return <Navigate to="/login" replace />;
+    }
+
+    if (user && !user.isVerified) {
+        return <Navigate to="/verify-account" replace />;
+    }
+
+    if (user && user.role === 'Viewer' && window.location.pathname.startsWith('/admin')) {
+        return <Navigate to="/quotes" replace />;
+    }
+
+    if (user && user.role !== 'Viewer' && !window.location.pathname.startsWith('/admin') && window.location.pathname !== '/verify-account') {
+        return <Navigate to="/admin" replace />;
+    }
+ 
+    return <Outlet />;
 }
 
 export default ProtectedRoute;

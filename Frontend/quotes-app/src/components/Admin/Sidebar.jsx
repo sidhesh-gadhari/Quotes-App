@@ -2,11 +2,11 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { FiGrid, FiPlusCircle, FiLayers, FiSettings, FiLogOut, FiFeather } from 'react-icons/fi';
 import { useAuth } from '../../context/AuthContext';
 
-const Sidebar = ({ onNavigate }) => {
+const Sidebar = ({ isOpen, onNavigate }) => {
   const navigate = useNavigate();
   const { logout } = useAuth();
   return (
-    <aside className="admin-sidebar">
+    <aside className={`admin-sidebar ${isOpen ? 'open' : ''}`}>
       <div className="sidebar-brand">
         <FiFeather className="brand-icon" />
         <span className="brand-name">QuoteVerse CMS</span>

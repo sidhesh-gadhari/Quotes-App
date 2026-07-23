@@ -113,3 +113,14 @@ export const isAuthOptional = asyncHandler(async (req, res, next) => {
     req.user = null;
     next();
 });
+
+// Restrict access to verified email account holders only
+export const isVerifiedUser = asyncHandler(async (req, res, next) => {
+    if (!req.user) {
+        throw new ApiError(401, 'Authentication required. Please log in.');
+    }
+    if (!req.user.isVerified) {
+        throw new ApiError(403, 'Email address is not verified. Please verify your account.');
+    }
+    next();
+});

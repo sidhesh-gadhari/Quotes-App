@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { FiMail, FiLock } from 'react-icons/fi';
+import { FiMail, FiLock, FiUser } from 'react-icons/fi';
 import { BiShow, BiHide } from 'react-icons/bi';
 import { FcGoogle } from 'react-icons/fc'
 import './Auth.css'
@@ -7,9 +7,11 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'; // <-- INTEGRATE CONTEXT
 
 function Signup() {
+    const [name, setName] = useState("");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
+    const [role, setRole] = useState("Viewer");
     const [showPass, setShowPass] = useState(false);
     const [showCnfrm, setShowCnfrm] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false); // <-- TRACK FORM LOADER LOCALLY
@@ -34,7 +36,7 @@ function Signup() {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        if (!email || !password || !confirmPassword) {
+        if (!name || !email || !password || !confirmPassword) {
             alert("Please fill in all fields");  
             return;
         }
@@ -52,7 +54,7 @@ function Signup() {
 
         try {
             setIsSubmitting(true);
-            const response = await signup({ email, password });
+            const response = await signup({ name, email, password, role });
             
             // Backend architecture logic flow requirement: Signup finishes -> Alert User -> Send to Login
             alert(response?.message || "User account registered successfully.");
@@ -74,7 +76,37 @@ function Signup() {
                         <p>Create your account to continue.</p>
                     </div>
 
+                    <div className="role-switch-container">
+                        <button 
+                            type="button" 
+                            className={`role-switch-btn ${role === 'Viewer' ? 'active' : ''}`}
+                            onClick={() => setRole('Viewer')}
+                        >
+                            User
+                        </button>
+                        <button 
+                            type="button" 
+                            className={`role-switch-btn ${role === 'Admin' ? 'active' : ''}`}
+                            onClick={() => setRole('Admin')}
+                        >
+                            Admin
+                        </button>
+                    </div>
+
                     <form onSubmit={handleSubmit} className="auth-form">
+                        <div className="input-wrapper">
+                            <FiUser className="input-icon" />
+                            <input
+                                value={name}
+                                type="text"
+                                placeholder="Full Name"
+                                name="name"
+                                required
+                                disabled={isSubmitting}
+                                onChange={(e) => { setName(e.target.value) }}
+                            />
+                        </div>
+
                         <div className="input-wrapper">
                             <FiMail className="input-icon" />
                             <input

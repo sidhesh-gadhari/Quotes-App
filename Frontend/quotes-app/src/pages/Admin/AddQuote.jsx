@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PageHeader from '../../components/Admin/PageHeader';
 import GlassCard from '../../components/Admin/GlassCard';
@@ -15,6 +15,7 @@ import {
 } from 'react-icons/fi';
 import '../../styles/admin/addQuote.css';
 import { useQuotes } from '../../context/QuotesContext';
+import api from '../../api/axios';
 
 const AddQuote = () => {
   // Application UI States
@@ -28,19 +29,113 @@ const AddQuote = () => {
   const [visibility, setVisibility] = useState('Public');
   const [isFeatured, setIsFeatured] = useState(false);
   const [assetName, setAssetName] = useState('');
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState('');
+  const [isUploading, setIsUploading] = useState(false);
+  const [maxImageSizeLimit, setMaxImageSizeLimit] = useState(5);
+  const [maxVideoSizeLimit, setMaxVideoSizeLimit] = useState(25);
+  const [allowedFormatsLimit, setAllowedFormatsLimit] = useState(['JPEG', 'PNG', 'MP4']);
   const fileInputRef = useRef(null);
   const navigate = useNavigate();
   const { addQuote } = useQuotes();
+ 
+  useEffect(() => {
+    async function loadSettings() {
+      try {
+        const response = await api.get('/settings');
+        const settings = response.data?.data;
+        if (settings?.quoteDefaults) {
+          if (settings.quoteDefaults.defaultStatus) setStatus(settings.quoteDefaults.defaultStatus);
+          if (settings.quoteDefaults.defaultVisibility) setVisibility(settings.quoteDefaults.defaultVisibility);
+          if (settings.quoteDefaults.defaultCategory) setCategory(settings.quoteDefaults.defaultCategory);
+          if (typeof settings.quoteDefaults.isFeaturedDefault === 'boolean') setIsFeatured(settings.quoteDefaults.isFeaturedDefault);
+        }
+        if (settings?.uploadPreferences) {
+          setMaxImageSizeLimit(settings.uploadPreferences.maxImageSizeInMB || 5);
+          setMaxVideoSizeLimit(settings.uploadPreferences.maxVideoSizeInMB || 25);
+          if (Array.isArray(settings.uploadPreferences.allowedAssetFormats) && settings.uploadPreferences.allowedAssetFormats.length > 0) {
+            setAllowedFormatsLimit(settings.uploadPreferences.allowedAssetFormats);
+          }
+        }
+      } catch (error) {
+        console.error('Failed to load settings limits in AddQuote:', error);
+      }
+    }
+    loadSettings();
+  }, []);
+
+  const handleContentTypeChange = (type) => {
+    setContentType(type);
+    setSelectedFile(null);
+    setAssetName('');
+    setPreviewUrl('');
+  };
 
   const categories = [
     'Inspirational', 'Motivational', 'Love', 'Romantic', 
     'Sad', 'Life', 'Success', 'Friendship', 'Funny'
   ];
 
-  const saveQuote = (nextStatus = status) => {
+  const saveQuote = async (nextStatus = status) => {
     if (contentType === 'text' && !quoteText.trim()) return;
-    addQuote({ title: quoteText.trim() || assetName || `Untitled ${contentType} quote`, author: author.trim() || 'Unknown', category, status: nextStatus, visibility, featured: isFeatured, type: `${contentType[0].toUpperCase()}${contentType.slice(1)}` });
-    navigate('/admin/manage-quotes');
+    if (contentType !== 'text' && !selectedFile) {
+      alert(`Please select a ${contentType} file to upload.`);
+      return;
+    }
+
+    let mediaAssetData = { url: null, publicId: null, format: null, sizeInBytes: null };
+
+    if (contentType !== 'text' && selectedFile) {
+      const isVideo = contentType === 'video';
+      const sizeLimitMB = isVideo ? maxVideoSizeLimit : maxImageSizeLimit;
+      const sizeLimitBytes = sizeLimitMB * 1024 * 1024;
+      if (selectedFile.size > sizeLimitBytes) {
+        alert(`The selected ${contentType} file is too large! Maximum allowed size is ${sizeLimitMB}MB (configured in Settings).`);
+        return;
+      }
+
+      try {
+        setIsUploading(true);
+        const formData = new FormData();
+        formData.append('file', selectedFile);
+
+        const response = await api.post('/quotes/upload', formData, {
+          headers: {
+            'Content-Type': 'multipart/form-data'
+          }
+        });
+
+        if (response.data?.data?.url) {
+          mediaAssetData = {
+            url: response.data.data.url,
+            format: response.data.data.mimetype,
+            sizeInBytes: response.data.data.size
+          };
+        }
+      } catch (error) {
+        console.error('File upload failed:', error);
+        alert('Failed to upload media file. Please try again.');
+        return;
+      } finally {
+        setIsUploading(false);
+      }
+    }
+
+    try {
+      await addQuote({
+        title: quoteText.trim() || assetName || `Untitled ${contentType} quote`,
+        author: author.trim() || 'Unknown',
+        category,
+        status: nextStatus,
+        visibility,
+        featured: isFeatured,
+        type: `${contentType[0].toUpperCase()}${contentType.slice(1)}`,
+        mediaAsset: mediaAssetData
+      });
+      navigate('/admin/manage-quotes');
+    } catch (error) {
+      alert(error?.message || 'Failed to save quote.');
+    }
   };
 
   return (
@@ -51,11 +146,11 @@ const AddQuote = () => {
         subtitle="Create and publish quotes, images or videos."
         actions={
           <>
-            <button type="button" className="action-btn" style={{ width: 'auto', padding: '0 1rem', fontSize: '0.8125rem' }} onClick={() => saveQuote('Draft')}>
+            <button type="button" className="action-btn" style={{ width: 'auto', padding: '0 1rem', fontSize: '0.8125rem' }} onClick={() => saveQuote('Draft')} disabled={isUploading}>
               Save Draft
             </button>
-            <button type="button" className="db-primary-btn" onClick={() => saveQuote('Published')} disabled={contentType === 'text' && !quoteText.trim()}>
-              Publish Content
+            <button type="button" className="db-primary-btn" onClick={() => saveQuote('Published')} disabled={(contentType === 'text' && !quoteText.trim()) || isUploading}>
+              {isUploading ? "Uploading..." : "Publish Content"}
             </button>
           </>
         }
@@ -76,25 +171,25 @@ const AddQuote = () => {
               <button 
                 type="button" 
                 className={`type-select-card ${contentType === 'text' ? 'active' : ''}`}
-                onClick={() => setContentType('text')}
+                onClick={() => handleContentTypeChange('text')}
               >
                 <FiType className="type-icon" />
                 <h4>Text Quote</h4>
               </button>
-
+ 
               <button 
                 type="button" 
                 className={`type-select-card ${contentType === 'image' ? 'active' : ''}`}
-                onClick={() => setContentType('image')}
+                onClick={() => handleContentTypeChange('image')}
               >
                 <FiImage className="type-icon" />
                 <h4>Image Quote</h4>
               </button>
-
+ 
               <button 
                 type="button" 
                 className={`type-select-card ${contentType === 'video' ? 'active' : ''}`}
-                onClick={() => setContentType('video')}
+                onClick={() => handleContentTypeChange('video')}
               >
                 <FiVideo className="type-icon" />
                 <h4>Video Quote</h4>
@@ -145,6 +240,33 @@ const AddQuote = () => {
                     type="text" 
                     className="form-input-control" 
                     placeholder="e.g. Albert Einstein"
+                    value={author}
+                    onChange={(e) => setAuthor(e.target.value)}
+                  />
+                </div>
+              </div>
+            )}
+
+            {contentType !== 'text' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginTop: '16px', marginBottom: '16px' }}>
+                <div className="form-group-element">
+                  <label htmlFor="quote-title">Title / Caption</label>
+                  <input 
+                    id="quote-title"
+                    type="text" 
+                    className="form-input-control" 
+                    placeholder={`e.g. My ${contentType} quote caption`}
+                    value={quoteText}
+                    onChange={(e) => setQuoteText(e.target.value)}
+                  />
+                </div>
+                <div className="form-group-element">
+                  <label htmlFor="quote-author">Author Name</label>
+                  <input 
+                    id="quote-author"
+                    type="text" 
+                    className="form-input-control" 
+                    placeholder="e.g. Unknown"
                     value={author}
                     onChange={(e) => setAuthor(e.target.value)}
                   />
@@ -232,7 +354,27 @@ const AddQuote = () => {
 
         </div>
 
-        <input ref={fileInputRef} className="sr-only" type="file" accept={contentType === 'video' ? 'video/mp4,video/webm' : 'image/png,image/jpeg'} onChange={(event) => setAssetName(event.target.files?.[0]?.name ?? '')} />
+        <input 
+          ref={fileInputRef} 
+          className="sr-only" 
+          type="file" 
+          accept={contentType === 'video' ? 'video/mp4,video/webm' : 'image/png,image/jpeg'} 
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file) {
+              const ext = file.name.split('.').pop().toUpperCase();
+              const isAllowed = allowedFormatsLimit.some(fmt => fmt.replace('.', '').toUpperCase() === ext);
+              if (!isAllowed) {
+                alert(`File format .${ext} is not allowed based on Settings upload preferences (Allowed: ${allowedFormatsLimit.join(', ')}).`);
+                event.target.value = '';
+                return;
+              }
+              setAssetName(file.name);
+              setSelectedFile(file);
+              setPreviewUrl(URL.createObjectURL(file));
+            }
+          }} 
+        />
 
         {/* RIGHT LIVE PREVIEW PANEL */}
         <div className="editor-preview-sticky">
@@ -258,16 +400,37 @@ const AddQuote = () => {
               )}
 
               {contentType === 'image' && (
-                <div className="preview-asset-mockup">
-                  <FiImage style={{ fontSize: '32px', color: 'var(--text-muted)' }} />
-                  <p>Image Preview</p>
+                <div className="preview-asset-mockup overflow-hidden" style={{ height: '100%' }}>
+                  {previewUrl ? (
+                    <img 
+                      src={previewUrl} 
+                      alt="Live preview"
+                      className="preview-image-node"
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    />
+                  ) : (
+                    <>
+                      <FiImage style={{ fontSize: '32px', color: 'var(--text-muted)' }} />
+                      <p>Image Preview</p>
+                    </>
+                  )}
                 </div>
               )}
 
               {contentType === 'video' && (
-                <div className="preview-asset-mockup video-tint">
-                  <FiVideo style={{ fontSize: '32px', color: 'var(--text-muted)' }} />
-                  <p>Video Preview</p>
+                <div className="preview-asset-mockup video-tint overflow-hidden" style={{ height: '100%' }}>
+                  {previewUrl ? (
+                    <video 
+                      src={previewUrl} 
+                      controls
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    />
+                  ) : (
+                    <>
+                      <FiVideo style={{ fontSize: '32px', color: 'var(--text-muted)' }} />
+                      <p>Video Preview</p>
+                    </>
+                  )}
                 </div>
               )}
             </div>

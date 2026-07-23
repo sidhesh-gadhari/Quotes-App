@@ -51,9 +51,7 @@ const AdminLayout = () => {
 
       <div className="admin-layout">
 
-        <div className={isSidebarOpen ? 'admin-sidebar open' : 'admin-sidebar'}>
-          <Sidebar onNavigate={() => setIsSidebarOpen(false)} />
-        </div>
+        <Sidebar isOpen={isSidebarOpen} onNavigate={() => setIsSidebarOpen(false)} />
 
         <div className="admin-main">
           <Topbar onMenuClick={() => setIsSidebarOpen(!isSidebarOpen)} isSidebarOpen={isSidebarOpen} />

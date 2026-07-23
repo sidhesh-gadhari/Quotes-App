@@ -1,11 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import PageHeader from '../../components/Admin/PageHeader';
 import GlassCard from '../../components/Admin/GlassCard';
 import SectionTitle from '../../components/Admin/SectionTitle';
-import { 
-  FiUser, FiSliders, FiMonitor, FiCamera, FiGlobe, 
-  FiLock, FiEye, FiEyeOff, FiTrendingUp, FiUploadCloud, 
-  FiBell, FiAlertTriangle, FiDownload, FiRefreshCw, FiTrash2 
+import {
+  FiUser, FiSliders, FiMonitor, FiCamera, FiGlobe,
+  FiLock, FiEye, FiEyeOff, FiTrendingUp, FiUploadCloud,
+  FiBell, FiAlertTriangle, FiDownload, FiRefreshCw, FiTrash2
 } from 'react-icons/fi';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
@@ -14,16 +14,74 @@ import '../../styles/admin/settings.css';
 
 const Settings = () => {
   const { theme, setTheme } = useTheme();
-  const { user } = useAuth();
+  const { user, restoreSession } = useAuth();
+
+  const avatarInputRef = useRef(null);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [isUpdatingProfile, setIsUpdatingProfile] = useState(false);
+
+  const handleAvatarUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      setIsUploadingAvatar(true);
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const response = await api.post('/quotes/upload', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data'
+        }
+      });
+
+      const uploadedUrl = response.data?.data?.url;
+      if (uploadedUrl) {
+        const profileRes = await api.put('/auth/profile', { avatarUrl: uploadedUrl });
+        if (profileRes.data?.success) {
+          await restoreSession();
+          alert('Profile picture updated successfully!');
+        }
+      }
+    } catch (error) {
+      console.error('Failed to upload avatar:', error);
+      alert('Failed to upload avatar image.');
+    } finally {
+      setIsUploadingAvatar(false);
+    }
+  };
+
+  const handleUpdateProfile = async () => {
+    if (!adminName.trim()) {
+      alert('Profile name cannot be empty.');
+      return;
+    }
+    try {
+      setIsUpdatingProfile(true);
+      const response = await api.put('/auth/profile', {
+        name: adminName,
+        role: adminRole
+      });
+      if (response.data?.success) {
+        await restoreSession();
+        alert('Profile updated successfully!');
+      }
+    } catch (error) {
+      console.error('Failed to update profile:', error);
+      alert(error.response?.data?.message || 'Failed to update profile.');
+    } finally {
+      setIsUpdatingProfile(false);
+    }
+  };
 
   // --- EXISTING COMPONENT STATES ---
   const [adminName, setAdminName] = useState('Sarah Connor');
   const [adminEmail, setAdminEmail] = useState('sarah.connor@quoteverse.io');
-  const [adminRole] = useState('Senior Editor');
+  const [adminRole, setAdminRole] = useState('Senior Editor');
   const [siteName, setSiteName] = useState('QuoteVerse');
   const [siteDesc, setSiteDesc] = useState('Discover quotes that inspire your day.');
-  const [defaultStatus, setDefaultStatus] = useState('Draft'); 
-  const [defaultVisibility, setDefaultVisibility] = useState('Public'); 
+  const [defaultStatus, setDefaultStatus] = useState('Draft');
+  const [defaultVisibility, setDefaultVisibility] = useState('Public');
   const [defaultCategory, setDefaultCategory] = useState('Life');
   const [isFeaturedDefault, setIsFeaturedDefault] = useState(false);
 
@@ -93,6 +151,7 @@ const Settings = () => {
     if (user) {
       setAdminName(user.name || '');
       setAdminEmail(user.email || '');
+      setAdminRole(user.role || 'Senior Editor');
     }
   }, [user]);
 
@@ -142,6 +201,78 @@ const Settings = () => {
     loadSettings();
   }, []);
 
+  useEffect(() => {
+    document.body.classList.toggle('compact-mode', compactMode);
+  }, [compactMode]);
+
+  const handleBrowserNotifToggle = (checked) => {
+    setBrowserNotif(checked);
+    if (checked && 'Notification' in window) {
+      Notification.requestPermission().then(permission => {
+        if (permission === 'granted') {
+          new Notification("QuoteVerse CMS", {
+            body: "Browser notifications are now operational!",
+            icon: "/Mikey.jpg"
+          });
+        }
+      });
+    }
+  };
+
+  const handleExportData = async () => {
+    try {
+      const response = await api.get('/quotes');
+      const quotesData = response.data?.data || [];
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(quotesData, null, 2));
+      const downloadAnchor = document.createElement('a');
+      downloadAnchor.setAttribute("href", dataStr);
+      downloadAnchor.setAttribute("download", "quotes_backup.json");
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      downloadAnchor.remove();
+    } catch (error) {
+      console.error('Failed to export quotes:', error);
+      alert('Failed to export content data.');
+    }
+  };
+
+  const handleResetConfig = async () => {
+    if (window.confirm('Are you sure you want to reset all CMS configurations to factory defaults?')) {
+      try {
+        const defaults = {
+          cmsConfiguration: { siteName: 'QuoteVerse', siteDescription: 'Discover quotes that inspire your day.' },
+          quoteDefaults: { defaultStatus: 'Draft', defaultVisibility: 'Public', defaultCategory: 'Life', isFeaturedDefault: false },
+          dashboardPreferences: { cardsPerPage: 12, defaultLayoutView: 'grid', showStatistics: true, showRecentActivity: true, compactMode: false },
+          uploadPreferences: { maxImageSizeInMB: 5, maxVideoSizeInMB: 25, allowedAssetFormats: ['JPEG', 'PNG', 'MP4'], autoCompressImages: true, enableLazyLoading: true },
+          notificationChannels: { emailNotifications: true, browserNotifications: true, weeklySummary: false, securityAlerts: true, marketingEmails: false }
+        };
+        const response = await api.put('/settings', defaults);
+        if (response.data?.success) {
+          alert('CMS configurations reset successfully.');
+          window.location.reload();
+        }
+      } catch (error) {
+        console.error('Failed to reset config:', error);
+        alert('Failed to reset configurations.');
+      }
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    if (window.confirm('WARNING: Are you absolutely sure you want to delete your administrator account? This action is permanent and cannot be undone.')) {
+      try {
+        const response = await api.delete('/auth/delete-account');
+        if (response.data?.success) {
+          alert('Account deleted successfully. Redirecting...');
+          window.location.href = '/';
+        }
+      } catch (error) {
+        console.error('Failed to delete account:', error);
+        alert(error.response?.data?.message || 'Failed to delete account.');
+      }
+    }
+  };
+
   const saveSettings = async () => {
     try {
       const updatePayload = {
@@ -177,7 +308,7 @@ const Settings = () => {
           marketingEmails
         }
       };
-      
+
       const response = await api.put('/settings', updatePayload);
       if (response.data?.success) {
         setSaveMessage('Changes saved successfully!');
@@ -193,45 +324,52 @@ const Settings = () => {
     { value: 'light', label: 'Light' },
     { value: 'dark', label: 'Dark' }
   ];
-  const categories = ['Life', 'Success', 'Motivational', 'Love', 'Business', 'Education'];
+  const categories = ['Inspirational', 'Life', 'Success', 'Motivational', 'Romantic', 'Love', 'Sad', 'Friendship', 'Funny'];
 
   return (
     <div className="settings-view">
-      <PageHeader 
+      <PageHeader
         title="Settings"
         subtitle="Configure your QuoteVerse CMS preferences."
       />
 
       <div className="settings-grid-layout">
-        
+
         {/* LEFT COLUMN */}
         <div className="settings-workspace-column">
           {/* Profile Settings */}
           <GlassCard>
-            <SectionTitle 
-              icon={<FiUser />} 
+            <SectionTitle
+              icon={<FiUser />}
               title="Profile Settings"
               description="Manage your profile information."
             />
-            
+
             <div className="settings-profile-card">
               <div className="settings-avatar-container">
-                <img 
-                  src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80" 
+                <img
+                  src={user?.avatarUrl || "/Mikey.jpg"}
                   alt="Admin Avatar Badge"
                   className="settings-profile-avatar"
                 />
-                <button type="button" className="settings-avatar-edit-trigger" aria-label="Upload New Picture">
+                <button type="button" className="settings-avatar-edit-trigger" aria-label="Upload New Picture" onClick={() => avatarInputRef.current?.click()} disabled={isUploadingAvatar}>
                   <FiCamera />
                 </button>
+                <input
+                  ref={avatarInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg"
+                  style={{ display: 'none' }}
+                  onChange={handleAvatarUpload}
+                />
               </div>
 
               <div className="settings-profile-details">
                 <div className="form-group-element">
                   <label htmlFor="settings-name">Admin Name</label>
-                  <input 
+                  <input
                     id="settings-name"
-                    type="text" 
+                    type="text"
                     className="form-input-control"
                     value={adminName}
                     onChange={(e) => setAdminName(e.target.value)}
@@ -240,28 +378,32 @@ const Settings = () => {
 
                 <div className="form-group-element">
                   <label htmlFor="settings-role">System Role</label>
-                  <input 
+                  <select
                     id="settings-role"
-                    type="text" 
                     className="form-input-control"
                     value={adminRole}
-                    disabled
-                  />
+                    onChange={(e) => setAdminRole(e.target.value)}
+                  >
+                    <option value="Admin">Admin</option>
+                    <option value="Senior Editor">Senior Editor</option>
+                    <option value="Editor">Editor</option>
+                    <option value="Viewer">Viewer</option>
+                  </select>
                 </div>
 
                 <div className="form-group-element">
                   <label htmlFor="settings-email">Email Address</label>
-                  <input 
+                  <input
                     id="settings-email"
-                    type="email" 
+                    type="email"
                     className="form-input-control"
                     value={adminEmail}
-                    onChange={(e) => setAdminEmail(e.target.value)}
+                    disabled
                   />
                 </div>
 
-                <button type="button" className="action-btn settings-profile-edit-btn">
-                  Edit Profile
+                <button type="button" className="action-btn settings-profile-edit-btn" onClick={handleUpdateProfile} disabled={isUpdatingProfile}>
+                  {isUpdatingProfile ? 'Saving...' : 'Save Profile'}
                 </button>
               </div>
             </div>
@@ -274,7 +416,7 @@ const Settings = () => {
               title="Appearance Settings"
               description="Configure visual theme preferences."
             />
-            
+
             <div className="cms-settings-form">
               <div className="form-group-element">
                 <label htmlFor="site-theme">Theme</label>
@@ -295,17 +437,17 @@ const Settings = () => {
           {/* Security Settings (Local Users Only) */}
           {user?.authProvider === 'local' && (
             <GlassCard>
-              <SectionTitle 
-                icon={<FiLock />} 
+              <SectionTitle
+                icon={<FiLock />}
                 title="Security Settings"
                 description="Update your account password."
               />
-              
+
               <div className="cms-settings-form">
                 <div className="form-group-element">
                   <label htmlFor="curr-pass">Current Password</label>
                   <div className="password-input-wrapper">
-                    <input 
+                    <input
                       id="curr-pass"
                       type={showCurrentPass ? 'text' : 'password'}
                       className="form-input-control"
@@ -313,8 +455,8 @@ const Settings = () => {
                       value={currentPassword}
                       onChange={(e) => setCurrentPassword(e.target.value)}
                     />
-                    <button 
-                      type="button" 
+                    <button
+                      type="button"
                       className="password-toggle-eye"
                       onClick={() => setShowCurrentPass(!showCurrentPass)}
                     >
@@ -326,7 +468,7 @@ const Settings = () => {
                 <div className="form-group-element">
                   <label htmlFor="new-pass">New Password</label>
                   <div className="password-input-wrapper">
-                    <input 
+                    <input
                       id="new-pass"
                       type={showNewPass ? 'text' : 'password'}
                       className="form-input-control"
@@ -334,8 +476,8 @@ const Settings = () => {
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                     />
-                    <button 
-                      type="button" 
+                    <button
+                      type="button"
                       className="password-toggle-eye"
                       onClick={() => setShowNewPass(!showNewPass)}
                     >
@@ -347,7 +489,7 @@ const Settings = () => {
                 <div className="form-group-element">
                   <label htmlFor="conf-pass">Confirm New Password</label>
                   <div className="password-input-wrapper">
-                    <input 
+                    <input
                       id="conf-pass"
                       type={showConfirmPass ? 'text' : 'password'}
                       className="form-input-control"
@@ -355,8 +497,8 @@ const Settings = () => {
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                     />
-                    <button 
-                      type="button" 
+                    <button
+                      type="button"
                       className="password-toggle-eye"
                       onClick={() => setShowConfirmPass(!showConfirmPass)}
                     >
@@ -366,8 +508,8 @@ const Settings = () => {
                 </div>
 
                 <div className="settings-action-btn-row">
-                  <button 
-                    type="button" 
+                  <button
+                    type="button"
                     className="action-btn"
                     onClick={() => {
                       setCurrentPassword('');
@@ -377,8 +519,8 @@ const Settings = () => {
                   >
                     Discard Changes
                   </button>
-                  <button 
-                    type="button" 
+                  <button
+                    type="button"
                     className="db-primary-btn blue-accent-override"
                     onClick={handleUpdatePassword}
                     disabled={isUpdatingPass}
@@ -392,12 +534,12 @@ const Settings = () => {
 
           {/* Notification Settings */}
           <GlassCard>
-            <SectionTitle 
-              icon={<FiBell />} 
+            <SectionTitle
+              icon={<FiBell />}
               title="Notification Settings"
               description="Manage your notifications."
             />
-            
+
             <div className="cms-settings-form-toggles">
               <div className="cms-toggle-row">
                 <div className="toggle-label-group">
@@ -416,7 +558,7 @@ const Settings = () => {
                   <span className="toggle-sub-text">Allow notifications in the browser.</span>
                 </div>
                 <label className="premium-switch-wrap">
-                  <input type="checkbox" checked={browserNotif} onChange={(e) => setBrowserNotif(e.target.checked)} />
+                  <input type="checkbox" checked={browserNotif} onChange={(e) => handleBrowserNotifToggle(e.target.checked)} />
                   <span className="premium-switch-slider"></span>
                 </label>
               </div>
@@ -461,12 +603,12 @@ const Settings = () => {
         <div className="settings-workspace-column">
           {/* System Information */}
           <GlassCard>
-            <SectionTitle 
-              icon={<FiMonitor />} 
+            <SectionTitle
+              icon={<FiMonitor />}
               title="System Information"
               description="View system information."
             />
-            
+
             <div className="cms-metadata-grid">
               <div className="metadata-item">
                 <span className="meta-label-settings">Platform</span>
@@ -565,18 +707,18 @@ const Settings = () => {
 
           {/* Dashboard Preferences */}
           <GlassCard>
-            <SectionTitle 
-              icon={<FiTrendingUp />} 
+            <SectionTitle
+              icon={<FiTrendingUp />}
               title="Dashboard Preferences"
               description="Customize your dashboard layout."
             />
-            
+
             <div className="cms-settings-form">
               <div className="cms-form-grid-2col">
                 <div className="form-group-element">
                   <label htmlFor="cards-per-page">Cards Per Page</label>
-                  <select 
-                    id="cards-per-page" 
+                  <select
+                    id="cards-per-page"
                     className="form-input-control"
                     value={cardsPerPage}
                     onChange={(e) => setCardsPerPage(e.target.value)}
@@ -588,8 +730,8 @@ const Settings = () => {
                 </div>
                 <div className="form-group-element">
                   <label htmlFor="default-view">Default Layout View</label>
-                  <select 
-                    id="default-view" 
+                  <select
+                    id="default-view"
                     className="form-input-control"
                     value={defaultView}
                     onChange={(e) => setDefaultView(e.target.value)}
@@ -637,12 +779,12 @@ const Settings = () => {
 
           {/* Upload Preferences */}
           <GlassCard>
-            <SectionTitle 
-              icon={<FiUploadCloud />} 
+            <SectionTitle
+              icon={<FiUploadCloud />}
               title="Upload Preferences"
               description="Configure file upload limits."
             />
-            
+
             <div className="cms-settings-form">
               <div className="cms-form-grid-2col">
                 <div className="form-group-element">
@@ -694,19 +836,19 @@ const Settings = () => {
 
           {/* Danger Zone */}
           <GlassCard className="danger-zone-card">
-            <SectionTitle 
-              icon={<FiAlertTriangle />} 
+            <SectionTitle
+              icon={<FiAlertTriangle />}
               title="Danger Zone"
               description="Irreversible systems configuration changes and profile deletions."
             />
-            
+
             <div className="danger-zone-actions-list">
               <div className="danger-action-item">
                 <div className="danger-info-block">
                   <h5>Export All Content Data</h5>
                   <p>Download your complete compiled metadata matrix array into a unified JSON schema.</p>
                 </div>
-                <button type="button" className="action-btn danger-trigger-btn"><FiDownload /><span>Export</span></button>
+                <button type="button" className="action-btn danger-trigger-btn" onClick={handleExportData}><FiDownload /><span>Export</span></button>
               </div>
 
               <div className="danger-action-item">
@@ -714,7 +856,7 @@ const Settings = () => {
                   <h5>Reset CMS Configuration</h5>
                   <p>Purge all structural settings adjustments back to factory system variable states.</p>
                 </div>
-                <button type="button" className="action-btn danger-trigger-btn"><FiRefreshCw /><span>Reset</span></button>
+                <button type="button" className="action-btn danger-trigger-btn" onClick={handleResetConfig}><FiRefreshCw /><span>Reset</span></button>
               </div>
 
               <div className="danger-action-item destructive">
@@ -722,7 +864,7 @@ const Settings = () => {
                   <h5>Delete Administrator Account</h5>
                   <p>Permanently remove your authorization node. All cloud record logs become unreachable.</p>
                 </div>
-                <button type="button" className="btn-destructive"><FiTrash2 /><span>Delete</span></button>
+                <button type="button" className="btn-destructive" onClick={handleDeleteAccount}><FiTrash2 /><span>Delete</span></button>
               </div>
             </div>
           </GlassCard>

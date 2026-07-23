@@ -297,7 +297,7 @@
   }
 
   /* Targets the action header buttons layer cleanly using raw css tree lookups */
-  .db-header div[style*="display: flex"] {
+  .add-quote-view .db-header div[style*="display: flex"] {
     position: fixed !important;
     left: 0 !important;
     right: 0 !important;
@@ -316,8 +316,8 @@
     z-index: 500 !important;
   }
 
-  .db-header div[style*="display: flex"] .action-btn,
-  .db-header div[style*="display: flex"] .db-primary-btn {
+  .add-quote-view .db-header div[style*="display: flex"] .action-btn,
+  .add-quote-view .db-header div[style*="display: flex"] .db-primary-btn {
     width: 100% !important;
     height: 2.75rem !important;
     display: inline-flex !important;

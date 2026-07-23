@@ -1,7 +1,9 @@
 import bcrypt from 'bcrypt';
+import crypto from 'crypto';
 import { OAuth2Client } from 'google-auth-library';
 import User from '../models/User.js';
 import ApiError from '../utils/ApiError.js';
+import { sendVerificationEmail } from '../config/Mailer.js';
 import { sanitizeString } from '../utils/Helpers.js';
 import { generateAccessToken, generateRefreshToken } from '../utils/Token.js';
 import { sanitizeUser } from '../utils/SanitizeUser.js';
@@ -15,7 +17,7 @@ const client = new OAuth2Client(
 
 // Register a new local user
 export const signup = async (signupData) => {
-    const { name, email, password } = signupData;
+    const { name, email, password, role } = signupData;
     const cleanedName = sanitizeString(name);
     const cleanedEmail = sanitizeString(email).toLowerCase();
 
@@ -33,14 +35,27 @@ export const signup = async (signupData) => {
     }
 
     const hashedPassword = await bcrypt.hash(password, PASSWORD_SALT_ROUNDS);
-
+ 
+    const verificationCode = crypto.randomInt(100000, 1000000).toString();
+    const verificationTokenExpires = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+ 
     const user = await User.create({
         name: cleanedName,
         email: cleanedEmail,
         password: hashedPassword,
-        authProvider: 'local'
+        authProvider: 'local',
+        role: role === 'Admin' ? 'Admin' : 'Viewer',
+        isVerified: false,
+        verificationToken: verificationCode,
+        verificationTokenExpires
     });
-
+ 
+    try {
+        await sendVerificationEmail(cleanedEmail, verificationCode);
+    } catch (mailError) {
+        console.error('Failed to send verification email during signup:', mailError);
+    }
+ 
     return sanitizeUser(user);
 };
 
@@ -147,6 +162,7 @@ export const googleCallback = async (code) => {
                 avatarUrl: picture,
                 authProvider: 'google',
                 googleId,
+                role: 'Viewer',
                 isVerified: true
             });
         }
@@ -198,3 +214,87 @@ export const updatePassword = async (userId, passwordData) => {
     await user.save();
     return true;
 };
+
+// Search user by email address
+export const searchUserByEmail = async (email) => {
+    const cleanedEmail = sanitizeString(email).toLowerCase();
+    const user = await User.findOne({ email: cleanedEmail }).select(
+        '-password -verificationToken -verificationTokenExpires -passwordResetToken -passwordResetExpires'
+    );
+    return user;
+};
+
+// Update user profile details
+export const updateProfile = async (userId, profileData) => {
+    const { name, email, avatarUrl, role } = profileData;
+    const user = await User.findById(userId);
+    if (!user) {
+        throw new ApiError(404, 'User account not found.');
+    }
+
+    if (name) user.name = sanitizeString(name);
+    if (role) user.role = role;
+    if (email) {
+        const cleanedEmail = sanitizeString(email).toLowerCase();
+        const existing = await User.findOne({ email: cleanedEmail, _id: { $ne: userId } });
+        if (existing) {
+            throw new ApiError(409, 'An account with this email address already exists.');
+        }
+        user.email = cleanedEmail;
+    }
+    if (avatarUrl) user.avatarUrl = avatarUrl;
+
+    await user.save();
+    return sanitizeUser(user);
+};
+
+// Delete user account permanently
+export const deleteAccount = async (userId) => {
+    await User.deleteOne({ _id: userId });
+    return true;
+};
+
+// Verify user account with the sent token/code
+export const verifyAccount = async (userId, verificationToken) => {
+    const user = await User.findById(userId);
+    if (!user) {
+        throw new ApiError(404, 'User account not found.');
+    }
+    if (user.isVerified) {
+        throw new ApiError(400, 'This account is already verified.');
+    }
+    if (user.verificationToken !== verificationToken) {
+        throw new ApiError(400, 'Invalid verification code.');
+    }
+    if (user.verificationTokenExpires < new Date()) {
+        throw new ApiError(400, 'Verification code has expired. Please request a new one.');
+    }
+
+    user.isVerified = true;
+    user.verificationToken = null;
+    user.verificationTokenExpires = null;
+    await user.save();
+
+    return sanitizeUser(user);
+};
+
+// Resend verification code
+export const resendVerification = async (userId) => {
+    const user = await User.findById(userId);
+    if (!user) {
+        throw new ApiError(404, 'User account not found.');
+    }
+    if (user.isVerified) {
+        throw new ApiError(400, 'This account is already verified.');
+    }
+
+    const verificationCode = crypto.randomInt(100000, 1000000).toString();
+    user.verificationToken = verificationCode;
+    user.verificationTokenExpires = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+    await user.save();
+
+    await sendVerificationEmail(user.email, verificationCode);
+    return true;
+};
+
+

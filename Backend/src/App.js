@@ -3,6 +3,9 @@ import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
+import path from 'path';
+import fs from 'fs';
+import { fileURLToPath } from 'url';
 import authRouter from './routes/Auth.routes.js';
 import quoteRouter from './routes/Quote.routes.js';
 import dashboardRouter from './routes/Dashboard.routes.js';
@@ -10,8 +13,18 @@ import settingsRouter from './routes/Settings.routes.js';
 
 const app = express();
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const uploadsDir = path.join(__dirname, '../uploads');
+if (!fs.existsSync(uploadsDir)) {
+    fs.mkdirSync(uploadsDir, { recursive: true });
+}
+
 // 1. GLOBAL SECURITY LAYER
-app.use(helmet());
+app.use(helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+    crossOriginEmbedderPolicy: false
+}));
 
 // 2. DOMAIN REUSE / CROSS-ORIGIN ACCESS MANAGER
 const allowedOrigins = [
@@ -46,6 +59,7 @@ if (process.env.NODE_ENV === 'development') {
 app.use(express.json({ limit: '16kb' }));
 app.use(express.urlencoded({ extended: true, limit: '16kb' }));
 app.use(cookieParser());
+app.use('/uploads', express.static(uploadsDir));
 
 // 5. ISOLATED MASTER DATA API HEALTH-CHECK ROUTE
 app.get('/health', (req, res) => {

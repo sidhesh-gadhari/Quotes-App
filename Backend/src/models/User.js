@@ -27,7 +27,7 @@ const userSchema = new mongoose.Schema(
         },
         avatarUrl: {
             type: String,
-            default: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80'
+            default: '/Mikey.jpg'
         },
         authProvider: {
             type: String,
@@ -46,7 +46,7 @@ const userSchema = new mongoose.Schema(
         role: {
             type: String,
             enum: ['Admin', 'Senior Editor', 'Editor', 'Viewer'],
-            default: 'Admin'
+            default: 'Viewer'
         },
         isVerified: {
             type: Boolean,

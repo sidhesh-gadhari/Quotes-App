@@ -28,6 +28,8 @@ const Dashboard = () => {
   });
   const [recentUploads, setRecentUploads] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [showStatistics, setShowStatistics] = useState(true);
+  const [showRecentActivity, setShowRecentActivity] = useState(true);
 
   useEffect(() => {
     async function loadDashboard() {
@@ -50,6 +52,17 @@ const Dashboard = () => {
         }
       } catch (error) {
         console.error('Failed to load dashboard data:', error);
+      }
+
+      try {
+        const settingsRes = await api.get('/settings');
+        const settings = settingsRes.data?.data;
+        if (settings?.dashboardPreferences) {
+          setShowStatistics(settings.dashboardPreferences.showStatistics !== false);
+          setShowRecentActivity(settings.dashboardPreferences.showRecentActivity !== false);
+        }
+      } catch (settingsError) {
+        console.error('Failed to load dashboard settings preferences:', settingsError);
       } finally {
         setLoading(false);
       }
@@ -82,51 +95,55 @@ const Dashboard = () => {
         </button>
       </div>
 
-      <div className="db-stats-grid">
-        {statsData.map((stat) => (
-          <div key={stat.id} className="stat-card">
-            <div className="stat-card-header">
-              <div className="stat-icon-box">{stat.icon}</div>
-              <span className={`stat-badge ${stat.type === 'neutral' ? 'neutral' : ''}`}>
-                {stat.badge}
-              </span>
+      {showStatistics && (
+        <div className="db-stats-grid">
+          {statsData.map((stat) => (
+            <div key={stat.id} className="stat-card">
+              <div className="stat-card-header">
+                <div className="stat-icon-box">{stat.icon}</div>
+                <span className={`stat-badge ${stat.type === 'neutral' ? 'neutral' : ''}`}>
+                  {stat.badge}
+                </span>
+              </div>
+              <div className="stat-info">
+                <h3>{stat.title}</h3>
+                <div className="stat-value">{stat.value}</div>
+              </div>
             </div>
-            <div className="stat-info">
-              <h3>{stat.title}</h3>
-              <div className="stat-value">{stat.value}</div>
-            </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
 
       <div className="db-split-layout">
-        <div className="db-uploads-section">
-          <h2 className="db-section-title">Recent Uploads</h2>
-          <div className="uploads-list">
-            {recentUploads.length === 0 ? (
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', padding: '1rem' }}>No uploads yet.</p>
-            ) : (
-              recentUploads.map((upload) => (
-                <div key={upload._id || upload.id} className="upload-item">
-                  <div className="upload-left">
-                    <div className="upload-icon-box">
-                      <FiFileText />
+        {showRecentActivity && (
+          <div className="db-uploads-section">
+            <h2 className="db-section-title">Recent Uploads</h2>
+            <div className="uploads-list">
+              {recentUploads.length === 0 ? (
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', padding: '1rem' }}>No uploads yet.</p>
+              ) : (
+                recentUploads.map((upload) => (
+                  <div key={upload._id || upload.id} className="upload-item">
+                    <div className="upload-left">
+                      <div className="upload-icon-box">
+                        <FiFileText />
+                      </div>
+                      <div className="upload-meta">
+                        <h4>{upload.title}</h4>
+                        <span>{upload.category}</span>
+                      </div>
                     </div>
-                    <div className="upload-meta">
-                      <h4>{upload.title}</h4>
-                      <span>{upload.category}</span>
-                    </div>
+                    <span className="upload-time">
+                      {upload.createdAt ? new Date(upload.createdAt).toLocaleDateString() : 'Just now'}
+                    </span>
                   </div>
-                  <span className="upload-time">
-                    {upload.createdAt ? new Date(upload.createdAt).toLocaleDateString() : 'Just now'}
-                  </span>
-                </div>
-              ))
-            )}
+                ))
+              )}
+            </div>
           </div>
-        </div>
+        )}
 
-        <div className="db-actions-section">
+        <div className="db-actions-section" style={!showRecentActivity ? { width: '100%', maxWidth: '100%', flex: 1 } : {}}>
           <h2 className="db-section-title">Quick Actions</h2>
           <div className="actions-list">
             {quickActions.map((action) => (

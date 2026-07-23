@@ -6,7 +6,12 @@ import {
     googleCallback, 
     getSession, 
     logout,
-    updatePassword
+    updatePassword,
+    searchUserByEmail,
+    updateProfile,
+    deleteAccount,
+    verifyAccount,
+    resendVerification
 } from '../controllers/Auth.controller.js';
 import { isAuth, isAuthOptional } from '../middlewares/Auth.middleware.js';
 
@@ -14,6 +19,7 @@ const router = Router();
 
 router.post('/signup', signup);
 router.post('/login', login);
+router.get('/search', searchUserByEmail);
 
 // Federated identity channels
 router.get('/google', googleLogin);
@@ -22,5 +28,9 @@ router.get('/google/callback', googleCallback);
 router.get('/session', isAuthOptional, getSession);
 router.post('/logout', isAuth, logout);
 router.post('/update-password', isAuth, updatePassword);
+router.put('/profile', isAuth, updateProfile);
+router.delete('/delete-account', isAuth, deleteAccount);
+router.post('/verify', isAuth, verifyAccount);
+router.post('/resend-verification', isAuth, resendVerification);
 
 export default router;

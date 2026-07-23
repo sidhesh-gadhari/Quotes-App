@@ -18,16 +18,6 @@ const Topbar = ({ onMenuClick, isSidebarOpen }) => {
         >
           {isSidebarOpen ? <FiX /> : <FiMenu />}
         </button>
-        <div className="topbar-left">
-          <div className="search-box">
-            <FiSearch className="search-icon" aria-hidden="true" />
-            <input 
-              type="search" 
-              placeholder="Search parameters, configurations..." 
-              aria-label="Search dashboard context"
-            />
-          </div>
-        </div>
       </div>
 
       <div className="topbar-right">
@@ -38,7 +28,7 @@ const Topbar = ({ onMenuClick, isSidebarOpen }) => {
             onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
             aria-label="Switch workspace visual mode color target"
           >
-            {theme === 'dark' ? <FiSun /> : <FiMoon />}
+            {theme === 'dark' ? <FiMoon /> : <FiSun />}
           </button>
           
           <button 
@@ -53,7 +43,7 @@ const Topbar = ({ onMenuClick, isSidebarOpen }) => {
         <div className="admin-profile">
           <div className="avatar-wrapper">
             <img 
-              src={user?.avatarUrl || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80"} 
+              src={user?.avatarUrl || "/Mikey.jpg"} 
               alt={`${user?.name || 'Sarah Connor'} Profile Badge`} 
               className="avatar" 
             />

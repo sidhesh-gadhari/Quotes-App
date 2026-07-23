@@ -17,7 +17,7 @@ const formatISTDate = (dateString) => {
   }) + ' IST';
 };
 
-const QuoteCard = ({ id, title, category, status, type, createdAt, author, isTableView, onView, onEdit, onDelete }) => {
+const QuoteCard = ({ id, title, category, status, type, createdAt, author, isTableView, onView, onEdit, onDelete, mediaAsset }) => {
   const getTypeIcon = () => {
     switch (type?.toLowerCase()) {
       case 'image': return <FiImage />;
@@ -37,9 +37,24 @@ const QuoteCard = ({ id, title, category, status, type, createdAt, author, isTab
             <span>{type}</span>
           </span>
         </td>
-        <td className="cms-table-title-cell">
-          <div className="cms-title-text">{title}</div>
-          <div className="cms-sub-text">{author}</div>
+        <td className="cms-table-title-cell" style={{ maxWidth: '280px', overflow: 'hidden' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <div style={{ width: '40px', height: '40px', borderRadius: '6px', overflow: 'hidden', backgroundColor: 'rgba(255, 255, 255, 0.05)', border: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: 'var(--text-muted)' }}>
+              {type?.toLowerCase() === 'image' && mediaAsset?.url ? (
+                <img src={mediaAsset.url} alt={title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              ) : type?.toLowerCase() === 'video' && mediaAsset?.url ? (
+                <div style={{ width: '100%', height: '100%', backgroundColor: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <video src={mediaAsset.url} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                </div>
+              ) : (
+                getTypeIcon()
+              )}
+            </div>
+            <div style={{ minWidth: 0, flex: 1, overflow: 'hidden' }}>
+              <div className="cms-title-text" style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap', width: '100%' }} title={title}>{title}</div>
+              <div className="cms-sub-text" style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap', width: '100%' }}>{author}</div>
+            </div>
+          </div>
         </td>
         <td>
           <span className="cms-cat-tag">{category}</span>
@@ -67,9 +82,20 @@ const QuoteCard = ({ id, title, category, status, type, createdAt, author, isTab
       </div>
       
       <div className="cms-card-body">
+        {type?.toLowerCase() === 'image' && mediaAsset?.url && (
+          <div className="cms-card-media-preview" style={{ width: '100%', height: '140px', overflow: 'hidden', borderRadius: '6px', marginBottom: '12px', backgroundColor: 'var(--bg-card-hover)' }}>
+            <img src={mediaAsset.url} alt={title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          </div>
+        )}
+        {type?.toLowerCase() === 'video' && mediaAsset?.url && (
+          <div className="cms-card-media-preview" style={{ width: '100%', height: '140px', overflow: 'hidden', borderRadius: '6px', marginBottom: '12px', backgroundColor: '#000' }}>
+            <video src={mediaAsset.url} style={{ width: '100%', height: '100%', objectFit: 'cover' }} muted controls />
+          </div>
+        )}
         <p className="cms-card-title">"{title}"</p>
         <span className="cms-card-author">{author}</span>
       </div>
+
 
       <div className="cms-card-footer">
         <div className="cms-footer-meta">

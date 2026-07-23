@@ -17,13 +17,17 @@ const ManageQuotes = () => {
   const { quotes, deleteQuote } = useQuotes();
   const navigate = useNavigate();
 
+  const [cardsPerPageLimit, setCardsPerPageLimit] = useState(12);
+  const [currentPage, setCurrentPage] = useState(1);
+
   useEffect(() => {
     async function loadSettings() {
       try {
         const response = await api.get('/settings');
         const settings = response.data?.data;
-        if (settings?.dashboardPreferences?.defaultLayoutView) {
-          setViewMode(settings.dashboardPreferences.defaultLayoutView);
+        if (settings?.dashboardPreferences) {
+          if (settings.dashboardPreferences.defaultLayoutView) setViewMode(settings.dashboardPreferences.defaultLayoutView);
+          if (settings.dashboardPreferences.cardsPerPage) setCardsPerPageLimit(settings.dashboardPreferences.cardsPerPage);
         }
       } catch (error) {
         console.error('Failed to load settings in ManageQuotes:', error);
@@ -33,6 +37,7 @@ const ManageQuotes = () => {
   }, []);
 
   const filteredQuotes = useMemo(() => {
+    setCurrentPage(1); // Reset page on filter change
     const query = searchPhrase.trim().toLowerCase();
     const matchingQuotes = quotes.filter((quote) =>
       (!query || [quote.title, quote.author, quote.category].some((value) => value.toLowerCase().includes(query))) &&
@@ -46,6 +51,12 @@ const ManageQuotes = () => {
       return filters.sort === 'Oldest' ? a.id.localeCompare(b.id) : b.id.localeCompare(a.id);
     });
   }, [filters, quotes, searchPhrase]);
+
+  const totalPages = Math.ceil(filteredQuotes.length / cardsPerPageLimit) || 1;
+  const paginatedQuotes = useMemo(() => {
+    const start = (currentPage - 1) * cardsPerPageLimit;
+    return filteredQuotes.slice(start, start + cardsPerPageLimit);
+  }, [filteredQuotes, currentPage, cardsPerPageLimit]);
 
   const handleDelete = (id) => {
     if (window.confirm('Delete this quote? This cannot be undone.')) deleteQuote(id);
@@ -74,7 +85,7 @@ const ManageQuotes = () => {
         <EmptyState onAddQuote={() => navigate('/admin/add-quote')} />
       ) : viewMode === 'grid' ? (
         <div className="cms-grid-layout">
-          {filteredQuotes.map((quote) => (
+          {paginatedQuotes.map((quote) => (
             <QuoteCard 
               key={quote.id}
               {...quote}
@@ -106,7 +117,7 @@ const ManageQuotes = () => {
                 </tr>
               </thead>
               <tbody>
-                {filteredQuotes.map((quote) => (
+                {paginatedQuotes.map((quote) => (
                   <QuoteCard 
                     key={quote.id}
                     {...quote}
@@ -126,6 +137,31 @@ const ManageQuotes = () => {
             </table>
           </div>
         </GlassCard>
+      )}
+
+      {/* Pagination Controls */}
+      {filteredQuotes.length > cardsPerPageLimit && (
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '16px', marginTop: '24px' }}>
+          <button 
+            type="button" 
+            className="action-btn" 
+            disabled={currentPage === 1}
+            onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+          >
+            Previous
+          </button>
+          <span style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>
+            Page {currentPage} of {totalPages} ({filteredQuotes.length} Total Quotes, {cardsPerPageLimit} Per Page)
+          </span>
+          <button 
+            type="button" 
+            className="action-btn" 
+            disabled={currentPage >= totalPages}
+            onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+          >
+            Next
+          </button>
+        </div>
       )}
     </div>
   );
