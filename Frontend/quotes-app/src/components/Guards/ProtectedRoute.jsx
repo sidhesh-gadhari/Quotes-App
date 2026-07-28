@@ -25,10 +25,6 @@ function ProtectedRoute() {
     if (user && user.role === 'Viewer' && window.location.pathname.startsWith('/admin')) {
         return <Navigate to="/quotes" replace />;
     }
-
-    if (user && user.role !== 'Viewer' && !window.location.pathname.startsWith('/admin') && window.location.pathname !== '/verify-account') {
-        return <Navigate to="/admin" replace />;
-    }
  
     return <Outlet />;
 }

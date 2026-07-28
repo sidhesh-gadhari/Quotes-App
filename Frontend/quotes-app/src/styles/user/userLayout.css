@@ -1,0 +1,231 @@
+/* UserLayout CSS - Responsive layout wrapper */
+
+.user-layout-container {
+  min-height: 100vh;
+  padding: 2rem 2rem 8rem 2rem;
+  background-color: var(--bg-base);
+  background-image: var(--bg-gradient);
+  color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+  position: relative;
+}
+
+.user-layout-container.home-reels-active {
+  padding: 0 !important;
+  overflow: hidden;
+}
+
+/* Unified User Header */
+.user-header-unified {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2.5rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.header-brand-unified {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.brand-logo-unified {
+  color: var(--accent-blue);
+  font-size: 1.75rem;
+}
+
+.user-profile-menu-unified {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.user-info-badge-unified {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.user-avatar-unified {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  border: 2px solid var(--border-medium);
+  object-fit: cover;
+}
+
+.user-meta-details-unified {
+  display: flex;
+  flex-direction: column;
+}
+
+.user-display-name-unified {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.user-role-badge-unified {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.btn-logout-user-unified {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.25rem;
+  padding: 0 1rem;
+  border-radius: var(--radius-sm);
+  background: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(239, 68, 68, 0.18);
+  color: #f87171;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition-fast);
+}
+
+.btn-logout-user-unified:hover {
+  background: #ef4444;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+/* Floating Bottom Dock (Instagram style bottom dock on mobile, sleek floating dock on desktop) */
+.floating-navbar {
+  position: fixed;
+  bottom: 2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 0.75rem 1.5rem;
+  border-radius: 2.5rem;
+  background: rgba(10, 15, 26, 0.85);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 20px 50px -15px rgba(0, 0, 0, 0.7), 
+              0 0 30px 4px rgba(59, 130, 246, 0.15);
+  transition: var(--transition-smooth);
+}
+
+.floating-navbar:hover {
+  border-color: rgba(59, 130, 246, 0.35);
+  box-shadow: 0 20px 60px -10px rgba(0, 0, 0, 0.8), 
+              0 0 40px 6px rgba(59, 130, 246, 0.25);
+}
+
+.nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0.5rem 1.25rem;
+  color: var(--text-muted);
+  text-decoration: none;
+  font-size: 0.75rem;
+  font-weight: 500;
+  border-radius: 2rem;
+  transition: var(--transition-fast);
+}
+
+.nav-icon {
+  font-size: 1.35rem;
+  transition: var(--transition-fast);
+}
+
+.nav-label {
+  font-size: 0.6875rem;
+  opacity: 0.7;
+  transition: var(--transition-fast);
+}
+
+.nav-item:hover {
+  color: var(--text-primary);
+  transform: translateY(-2px);
+}
+
+.nav-item:hover .nav-icon {
+  transform: scale(1.1);
+}
+
+.nav-item.active {
+  color: #3b82f6;
+  background: rgba(59, 130, 246, 0.12);
+  font-weight: 600;
+}
+
+.nav-item.active .nav-icon {
+  color: #3b82f6;
+  transform: scale(1.1);
+}
+
+.nav-item.active .nav-label {
+  opacity: 1;
+  color: #3b82f6;
+}
+
+/* Responsiveness: Mobile and Tablet Layout adaptations */
+@media (max-width: 48rem) {
+  .user-layout-container {
+    padding: 1.5rem 1.5rem 7.5rem 1.5rem;
+  }
+
+  .floating-navbar {
+    bottom: 0;
+    left: 0;
+    right: 0;
+    transform: none;
+    width: 100%;
+    border-radius: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    padding: 0.75rem 1rem;
+    justify-content: space-around;
+    background: rgba(8, 10, 16, 0.95);
+    box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.5);
+  }
+
+  .floating-navbar:hover {
+    box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.5);
+  }
+
+  .nav-item {
+    padding: 0.35rem 0.75rem;
+  }
+
+  .nav-label {
+    display: none; /* Hide text label on mobile to focus on icons, matching Instagram */
+  }
+}
+
+@media (max-width: 36rem) {
+  .user-header-unified {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+  
+  .user-profile-menu-unified {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+/* Suppress admin sidebar indicator bleed on the floating dock */
+.floating-navbar .nav-item::before,
+.floating-navbar .nav-item.active::before {
+  content: none !important;
+  display: none !important;
+}

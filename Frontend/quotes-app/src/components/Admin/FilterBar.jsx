@@ -1,4 +1,4 @@
-import { FiGrid, FiList } from 'react-icons/fi';
+import { FiGrid, FiList, FiVideo } from 'react-icons/fi';
 
 const FilterBar = ({ viewMode, setViewMode, filters, onFilterChange }) => {
   const categories = ['Inspirational', 'Motivational', 'Life', 'Success', 'Love', 'Romantic', 'Sad', 'Friendship', 'Funny'];
@@ -46,6 +46,14 @@ const FilterBar = ({ viewMode, setViewMode, filters, onFilterChange }) => {
           aria-label="Switch to Table View"
         >
           <FiList />
+        </button>
+        <button 
+          type="button" 
+          className={`toggle-view-btn ${viewMode === 'reels' ? 'active' : ''}`}
+          onClick={() => setViewMode('reels')}
+          aria-label="Switch to Reels View"
+        >
+          <FiVideo />
         </button>
       </div>
     </div>

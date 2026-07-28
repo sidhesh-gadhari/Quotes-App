@@ -1,12 +1,14 @@
 import Quote from '../models/Quote.js';
+import User from '../models/User.js';
 import ApiError from '../utils/ApiError.js';
+import { sanitizeUser } from '../utils/SanitizeUser.js';
 
 export const getQuotes = async (ownerId) => {
-    return await Quote.find({ ownerId }).sort({ createdAt: -1 });
+    return await Quote.find({ ownerId }).populate('createdBy', 'name email avatarUrl role').sort({ createdAt: -1 });
 };
 
 export const getPublicQuotes = async () => {
-    return await Quote.find({ status: 'Published', visibility: 'Public' }).sort({ createdAt: -1 });
+    return await Quote.find({ status: 'Published', visibility: 'Public' }).populate('createdBy', 'name email avatarUrl role').sort({ createdAt: -1 });
 };
 
 export const createQuote = async (ownerId, userId, quoteData) => {
@@ -57,4 +59,58 @@ export const deleteQuote = async (ownerId, quoteId) => {
         throw new ApiError(404, 'Quote not found or access denied.');
     }
     return true;
+};
+
+export const toggleLikeQuote = async (userId, quoteId) => {
+    const quote = await Quote.findById(quoteId);
+    if (!quote) {
+        throw new ApiError(404, 'Quote not found.');
+    }
+    if (!quote.likes) {
+        quote.likes = [];
+    }
+    const index = quote.likes.indexOf(userId);
+    if (index === -1) {
+        quote.likes.push(userId);
+    } else {
+        quote.likes.splice(index, 1);
+    }
+    await quote.save();
+    return quote;
+};
+
+export const toggleSaveQuote = async (userId, quoteId, category) => {
+    const quote = await Quote.findById(quoteId);
+    if (!quote) {
+        throw new ApiError(404, 'Quote not found.');
+    }
+    const user = await User.findById(userId);
+    if (!user) {
+        throw new ApiError(404, 'User not found.');
+    }
+    if (!user.savedQuotes) {
+        user.savedQuotes = [];
+    }
+    const savedIndex = user.savedQuotes.findIndex(sq => sq.quoteId.toString() === quoteId.toString());
+    if (savedIndex === -1) {
+        const saveCategory = category || quote.type || 'Text';
+        user.savedQuotes.push({ quoteId, category: saveCategory });
+        await Quote.findByIdAndUpdate(quoteId, { $inc: { saves: 1 } });
+    } else {
+        user.savedQuotes.splice(savedIndex, 1);
+        await Quote.findByIdAndUpdate(quoteId, { $inc: { saves: -1 } });
+    }
+    await user.save();
+    return sanitizeUser(user);
+};
+
+export const getPublicQuoteById = async (quoteId) => {
+    const quote = await Quote.findById(quoteId).populate('createdBy', 'name email avatarUrl role');
+    if (!quote) {
+        throw new ApiError(404, 'Quote not found.');
+    }
+    if (quote.status !== 'Published' || quote.visibility !== 'Public') {
+        throw new ApiError(403, 'This quote is private or not published.');
+    }
+    return quote;
 };

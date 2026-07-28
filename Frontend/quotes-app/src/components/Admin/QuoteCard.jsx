@@ -1,4 +1,4 @@
-import { FiEye, FiEdit3, FiTrash2, FiType, FiImage, FiVideo } from 'react-icons/fi';
+import { FiEye, FiEdit3, FiTrash2, FiType, FiImage, FiVideo, FiHeart } from 'react-icons/fi';
 import StatusBadge from './StatusBadge';
 
 const formatISTDate = (dateString) => {
@@ -17,7 +17,7 @@ const formatISTDate = (dateString) => {
   }) + ' IST';
 };
 
-const QuoteCard = ({ id, title, category, status, type, createdAt, author, isTableView, onView, onEdit, onDelete, mediaAsset }) => {
+const QuoteCard = ({ id, title, category, status, type, createdAt, author, isTableView, onView, onEdit, onDelete, mediaAsset, likes, views }) => {
   const getTypeIcon = () => {
     switch (type?.toLowerCase()) {
       case 'image': return <FiImage />;
@@ -27,6 +27,7 @@ const QuoteCard = ({ id, title, category, status, type, createdAt, author, isTab
   };
 
   const formattedDate = formatISTDate(createdAt);
+  const likesCount = likes?.length || 0;
 
   if (isTableView) {
     return (
@@ -52,7 +53,15 @@ const QuoteCard = ({ id, title, category, status, type, createdAt, author, isTab
             </div>
             <div style={{ minWidth: 0, flex: 1, overflow: 'hidden' }}>
               <div className="cms-title-text" style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap', width: '100%' }} title={title}>{title}</div>
-              <div className="cms-sub-text" style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap', width: '100%' }}>{author}</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginTop: '2px' }}>
+                <span className="cms-sub-text" style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{author}</span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#f87171', fontSize: '0.75rem', fontWeight: 600 }}>
+                  <FiHeart style={{ fill: 'rgba(239, 68, 68, 0.2)' }} /> {likesCount}
+                </span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#60a5fa', fontSize: '0.75rem', fontWeight: 600 }}>
+                  <FiEye /> {views || 0}
+                </span>
+              </div>
             </div>
           </div>
         </td>
@@ -98,8 +107,16 @@ const QuoteCard = ({ id, title, category, status, type, createdAt, author, isTab
 
 
       <div className="cms-card-footer">
-        <div className="cms-footer-meta">
-          <StatusBadge status={status} />
+        <div className="cms-footer-meta" style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-start' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <StatusBadge status={status} />
+            <span style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#f87171', fontSize: '0.75rem', fontWeight: 600 }}>
+              <FiHeart style={{ fill: 'rgba(239, 68, 68, 0.2)' }} /> {likesCount} {likesCount === 1 ? 'like' : 'likes'}
+            </span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#60a5fa', fontSize: '0.75rem', fontWeight: 600 }}>
+              <FiEye /> {views || 0} {views === 1 ? 'view' : 'views'}
+            </span>
+          </div>
           <span className="cms-card-date">{formattedDate}</span>
         </div>
         <div className="cms-actions-row">

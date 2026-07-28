@@ -1,4 +1,5 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
+dotenv.config({ quiet: true });
 
 import app from './App.js';
 import { connectDatabase } from './config/Db.js';
@@ -14,6 +15,8 @@ process.on('uncaughtException', (err) => {
 // 2. CONNECT STORAGE ARCHITECTURE
 connectDatabase();
 
+import { Server } from 'socket.io';
+
 // 3. ESTABLISH HTTP SOCKET LISTENER
 const PORT = process.env.PORT || 5000;
 const server = app.listen(PORT, () => {
@@ -21,6 +24,38 @@ const server = app.listen(PORT, () => {
     console.log(` SERVER OPERATIONAL RUNNING ON PORT: ${PORT}`);
     console.log(` ACTIVE PROFILE CONFIGURATION TARGET: ${process.env.NODE_ENV || 'development'}`);
     console.log(`====================================================`);
+});
+
+// Initialize Socket.io
+const io = new Server(server, {
+    cors: {
+        origin: '*', // Allow all origins for local testing
+        methods: ['GET', 'POST', 'PUT', 'DELETE'],
+        credentials: true
+    }
+});
+
+io.on('connection', (socket) => {
+    // User joins their unique room
+    socket.on('join', (userId) => {
+        socket.join(userId);
+    });
+
+    // Real-time message exchange
+    socket.on('send_message', (data) => {
+        const { senderId, receiverId, text, timestamp } = data;
+        io.to(receiverId).emit('receive_message', {
+            id: Date.now().toString(),
+            senderId,
+            sender: 'them',
+            text,
+            timestamp
+        });
+    });
+
+    socket.on('disconnect', () => {
+        // Graceful cleanup
+    });
 });
 
 // 4. UNHANDLED ASYNCHRONOUS PROMISE REJECTION WRAPPER

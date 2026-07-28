@@ -8,8 +8,10 @@ import {
   FiPlus, 
   FiFileText,
   FiLayers,
-  FiSettings
+  FiSettings,
+  FiEye
 } from 'react-icons/fi';
+import ReelsViewer from '../../components/Shared/ReelsViewer';
 import api from '../../api/axios';
 import '../../styles/admin/dashboard.css'; 
 
@@ -30,6 +32,7 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(true);
   const [showStatistics, setShowStatistics] = useState(true);
   const [showRecentActivity, setShowRecentActivity] = useState(true);
+  const [quotes, setQuotes] = useState([]);
 
   useEffect(() => {
     async function loadDashboard() {
@@ -66,6 +69,13 @@ const Dashboard = () => {
       } finally {
         setLoading(false);
       }
+
+      try {
+        const response = await api.get('/quotes');
+        setQuotes(response.data?.data || []);
+      } catch (err) {
+        console.error('Failed to load quotes for emulator:', err);
+      }
     }
     loadDashboard();
   }, []);
@@ -74,7 +84,8 @@ const Dashboard = () => {
     { id: 1, title: 'Total Quotes', value: stats.totalQuotes.toString(), badge: `+${stats.totalAddedToday || 0} Today`, icon: <FiMessageSquare />, type: 'success' },
     { id: 2, title: 'Images', value: stats.imageQuotes.toString(), badge: `+${stats.imagesAddedToday || 0} Today`, icon: <FiImage />, type: 'success' },
     { id: 3, title: 'Videos', value: stats.videoQuotes.toString(), badge: `+${stats.videosAddedToday || 0} Today`, icon: <FiVideo />, type: 'success' },
-    { id: 4, title: 'Categories', value: stats.totalCategories.toString(), badge: `${stats.totalCategories || 0} Covered`, icon: <FiFolder />, type: 'neutral' }
+    { id: 4, title: 'Categories', value: stats.totalCategories.toString(), badge: `${stats.totalCategories || 0} Covered`, icon: <FiFolder />, type: 'neutral' },
+    { id: 5, title: 'Total Views', value: (stats.totalViews || 0).toString(), badge: 'All Impressions', icon: <FiEye />, type: 'success' }
   ];
 
   const quickActions = [
@@ -114,47 +125,81 @@ const Dashboard = () => {
         </div>
       )}
 
-      <div className="db-split-layout">
-        {showRecentActivity && (
-          <div className="db-uploads-section">
-            <h2 className="db-section-title">Recent Uploads</h2>
-            <div className="uploads-list">
-              {recentUploads.length === 0 ? (
-                <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', padding: '1rem' }}>No uploads yet.</p>
-              ) : (
-                recentUploads.map((upload) => (
-                  <div key={upload._id || upload.id} className="upload-item">
-                    <div className="upload-left">
-                      <div className="upload-icon-box">
-                        <FiFileText />
+      <div className="db-split-layout" style={{ display: 'flex', gap: '2rem', flexWrap: 'wrap' }}>
+        <div style={{ flex: '1', minWidth: '320px', display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+          {showRecentActivity && (
+            <div className="db-uploads-section" style={{ width: '100%', maxWidth: '100%' }}>
+              <h2 className="db-section-title">Recent Uploads</h2>
+              <div className="uploads-list">
+                {recentUploads.length === 0 ? (
+                  <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', padding: '1rem' }}>No uploads yet.</p>
+                ) : (
+                  recentUploads.map((upload) => (
+                    <div key={upload._id || upload.id} className="upload-item">
+                      <div className="upload-left">
+                        <div className="upload-icon-box">
+                          <FiFileText />
+                        </div>
+                        <div className="upload-meta">
+                          <h4>{upload.title}</h4>
+                          <span>{upload.category}</span>
+                        </div>
                       </div>
-                      <div className="upload-meta">
-                        <h4>{upload.title}</h4>
-                        <span>{upload.category}</span>
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
+                        <span className="upload-time">
+                          {upload.createdAt ? new Date(upload.createdAt).toLocaleDateString() : 'Just now'}
+                        </span>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                          <FiEye /> {upload.views || 0}
+                        </span>
                       </div>
                     </div>
-                    <span className="upload-time">
-                      {upload.createdAt ? new Date(upload.createdAt).toLocaleDateString() : 'Just now'}
-                    </span>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+
+          <div className="db-actions-section" style={{ width: '100%', maxWidth: '100%' }}>
+            <h2 className="db-section-title">Quick Actions</h2>
+            <div className="actions-list">
+              {quickActions.map((action) => (
+                <button key={action.id} type="button" className="action-card" onClick={() => navigate(action.path)}>
+                  <div className="action-icon-box">{action.icon}</div>
+                  <div className="action-info">
+                    <h4>{action.title}</h4>
+                    <p>{action.description}</p>
                   </div>
-                ))
-              )}
+                </button>
+              ))}
             </div>
           </div>
-        )}
+        </div>
 
-        <div className="db-actions-section" style={!showRecentActivity ? { width: '100%', maxWidth: '100%', flex: 1 } : {}}>
-          <h2 className="db-section-title">Quick Actions</h2>
-          <div className="actions-list">
-            {quickActions.map((action) => (
-              <button key={action.id} type="button" className="action-card" onClick={() => navigate(action.path)}>
-                <div className="action-icon-box">{action.icon}</div>
-                <div className="action-info">
-                  <h4>{action.title}</h4>
-                  <p>{action.description}</p>
+        {/* Smartphone Emulator live reels preview panel */}
+        <div className="db-emulator-section" style={{ flex: '0 0 340px', display: 'flex', flexDirection: 'column', alignItems: 'center', margin: '0 auto' }}>
+          <h2 className="db-section-title" style={{ width: '100%', textAlign: 'center', marginBottom: '1rem' }}>Live Mobile Preview</h2>
+          <div className="phone-mockup-container">
+            <div className="phone-notch"></div>
+            <div className="phone-screen">
+              {quotes.length === 0 ? (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'var(--text-muted)' }}>
+                  No published quotes to preview.
                 </div>
-              </button>
-            ))}
+              ) : (
+                <ReelsViewer
+                  quotes={quotes}
+                  user={null}
+                  savedQuotesMap={{}}
+                  onLike={() => {}}
+                  onSaveClick={() => {}}
+                  onShareClick={() => {}}
+                  onCopy={() => {}}
+                  onDownload={() => {}}
+                  isAdmin={true}
+                />
+              )}
+            </div>
           </div>
         </div>
       </div>

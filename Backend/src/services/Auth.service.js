@@ -224,6 +224,29 @@ export const searchUserByEmail = async (email) => {
     return user;
 };
 
+// Search users by name or email
+export const searchUsers = async (queryText, currentUserId) => {
+    const filter = {};
+    if (currentUserId) {
+        filter._id = { $ne: currentUserId };
+    }
+    if (!queryText || queryText.trim() === '') {
+        return await User.find(filter).select(
+            '-password -verificationToken -verificationTokenExpires -passwordResetToken -passwordResetExpires'
+        );
+    }
+    const searchRegex = new RegExp(queryText.trim(), 'i');
+    return await User.find({
+        ...filter,
+        $or: [
+            { name: searchRegex },
+            { email: searchRegex }
+        ]
+    }).select(
+        '-password -verificationToken -verificationTokenExpires -passwordResetToken -passwordResetExpires'
+    );
+};
+
 // Update user profile details
 export const updateProfile = async (userId, profileData) => {
     const { name, email, avatarUrl, role } = profileData;
@@ -295,6 +318,70 @@ export const resendVerification = async (userId) => {
 
     await sendVerificationEmail(user.email, verificationCode);
     return true;
+};
+
+// Get user by ID
+export const getUserById = async (userId) => {
+    const user = await User.findById(userId);
+    if (!user) {
+        throw new ApiError(404, 'User account not found.');
+    }
+    return sanitizeUser(user);
+};
+
+// Toggle follow/unfollow another user
+export const toggleFollowUser = async (currentUserId, targetUserId) => {
+    if (currentUserId.toString() === targetUserId.toString()) {
+        throw new ApiError(400, 'You cannot follow yourself.');
+    }
+    const currentUser = await User.findById(currentUserId);
+    const targetUser = await User.findById(targetUserId);
+
+    if (!currentUser || !targetUser) {
+        throw new ApiError(404, 'User account not found.');
+    }
+
+    if (!currentUser.following) currentUser.following = [];
+    if (!targetUser.followers) targetUser.followers = [];
+
+    const followingIndex = currentUser.following.indexOf(targetUserId);
+    if (followingIndex === -1) {
+        // Follow B
+        currentUser.following.push(targetUserId);
+        targetUser.followers.push(currentUserId);
+    } else {
+        // Unfollow B
+        currentUser.following.splice(followingIndex, 1);
+        const followerIndex = targetUser.followers.indexOf(currentUserId);
+        if (followerIndex !== -1) {
+            targetUser.followers.splice(followerIndex, 1);
+        }
+    }
+
+    await currentUser.save();
+    await targetUser.save();
+
+    return {
+        currentUser: sanitizeUser(currentUser),
+        targetUser: sanitizeUser(targetUser)
+    };
+};
+
+// Retrieve mutual friends (mutual follows)
+export const getMutualFriends = async (userId) => {
+    const user = await User.findById(userId);
+    if (!user) {
+        throw new ApiError(404, 'User account not found.');
+    }
+    
+    const followers = user.followers || [];
+    const following = user.following || [];
+    
+    // Find intersection of followers and following (mutual follows)
+    const mutualIds = following.filter(fId => followers.some(folId => folId.toString() === fId.toString()));
+    
+    const mutualUsers = await User.find({ _id: { $in: mutualIds } });
+    return mutualUsers.map(u => sanitizeUser(u));
 };
 
 

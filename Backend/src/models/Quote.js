@@ -66,6 +66,26 @@ const quoteSchema = new mongoose.Schema(
             type: mongoose.Schema.Types.ObjectId,
             ref: 'User',
             required: [true, 'Modifier account reference assignment is required.']
+        },
+        likes: {
+            type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+            default: []
+        },
+        views: {
+            type: Number,
+            default: 0
+        },
+        downloads: {
+            type: Number,
+            default: 0
+        },
+        saves: {
+            type: Number,
+            default: 0
+        },
+        shares: {
+            type: Number,
+            default: 0
         }
     },
     {

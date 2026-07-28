@@ -72,6 +72,13 @@ export const searchUserByEmail = asyncHandler(async (req, res) => {
     return res.status(200).json(new ApiResponse(200, user, 'User found successfully.'));
 });
 
+// Search users by query
+export const searchUsers = asyncHandler(async (req, res) => {
+    const { q } = req.query;
+    const users = await authService.searchUsers(q, req.user._id);
+    return res.status(200).json(new ApiResponse(200, users, 'Users retrieved successfully.'));
+});
+
 // Update user profile details
 export const updateProfile = asyncHandler(async (req, res) => {
     const updatedUser = await authService.updateProfile(req.user._id, req.body);
@@ -100,6 +107,24 @@ export const verifyAccount = asyncHandler(async (req, res) => {
 export const resendVerification = asyncHandler(async (req, res) => {
     await authService.resendVerification(req.user._id);
     return res.status(200).json(new ApiResponse(200, null, 'Verification code resent successfully.'));
+});
+
+// Retrieve specific user details by ID
+export const getUserById = asyncHandler(async (req, res) => {
+    const user = await authService.getUserById(req.params.id);
+    return res.status(200).json(new ApiResponse(200, user, 'User profile retrieved successfully.'));
+});
+
+// Toggle follow/unfollow another user
+export const toggleFollowUser = asyncHandler(async (req, res) => {
+    const data = await authService.toggleFollowUser(req.user._id, req.params.id);
+    return res.status(200).json(new ApiResponse(200, data, 'User follow status toggled.'));
+});
+
+// Retrieve mutual friends
+export const getMutualFriends = asyncHandler(async (req, res) => {
+    const friends = await authService.getMutualFriends(req.user._id);
+    return res.status(200).json(new ApiResponse(200, friends, 'Mutual friends retrieved successfully.'));
 });
 
 

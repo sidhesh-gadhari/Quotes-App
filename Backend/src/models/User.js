@@ -78,6 +78,24 @@ const userSchema = new mongoose.Schema(
                 return this._id;
             },
             index: true
+        },
+        savedQuotes: {
+            type: [
+                {
+                    quoteId: { type: mongoose.Schema.Types.ObjectId, ref: 'Quote', required: true },
+                    category: { type: String, enum: ['Text', 'Image', 'Video'], required: true },
+                    savedAt: { type: Date, default: Date.now }
+                }
+            ],
+            default: []
+        },
+        followers: {
+            type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+            default: []
+        },
+        following: {
+            type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+            default: []
         }
     },
     {

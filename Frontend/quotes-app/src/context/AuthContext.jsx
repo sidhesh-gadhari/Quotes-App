@@ -82,6 +82,14 @@ export function AuthProvider({ children }) {
         initializeAuthentication();
     }, [restoreSession]);
 
+    const updateSavedQuotes = useCallback((savedQuotes) => {
+        setUser(prev => prev ? { ...prev, savedQuotes } : null);
+    }, []);
+
+    const updateUserFields = useCallback((fields) => {
+        setUser(prev => prev ? { ...prev, ...fields } : null);
+    }, []);
+
     const contextValue = {
         user,
         loading,
@@ -90,7 +98,9 @@ export function AuthProvider({ children }) {
         signup,
         login,
         logout,
-        startGoogleLogin
+        startGoogleLogin,
+        updateSavedQuotes,
+        updateUserFields
     };
 
     return (

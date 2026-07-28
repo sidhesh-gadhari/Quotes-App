@@ -10,6 +10,7 @@ import authRouter from './routes/Auth.routes.js';
 import quoteRouter from './routes/Quote.routes.js';
 import dashboardRouter from './routes/Dashboard.routes.js';
 import settingsRouter from './routes/Settings.routes.js';
+import messageRouter from './routes/Message.routes.js';
 
 const app = express();
 
@@ -49,10 +50,10 @@ app.use(cors({
 }));
 
 // 3. HTTP LOGGING PIPELINE LOGS
-if (process.env.NODE_ENV === 'development') {
-    app.use(morgan('dev'));
-} else {
+if (process.env.NODE_ENV === 'production') {
     app.use(morgan('combined'));
+} else {
+    app.use(morgan('dev'));
 }
 
 // 4. PAYLOAD STRUCTURAL PARSERS & COOKIE MANAGER
@@ -76,6 +77,7 @@ app.use('/api/v1/auth', authRouter);
 app.use('/api/v1/quotes', quoteRouter);
 app.use('/api/v1/dashboard', dashboardRouter);
 app.use('/api/v1/settings', settingsRouter);
+app.use('/api/v1/messages', messageRouter);
 
 // 7. 404 CATCH PIPELINE PREPARATION
 app.use((req, res, next) => {

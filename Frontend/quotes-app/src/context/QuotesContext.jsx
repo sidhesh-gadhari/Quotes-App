@@ -48,7 +48,7 @@ export function QuotesProvider({ children }) {
       if (updated) {
         const formattedQuote = { ...updated, id: updated._id };
         setQuotes((current) =>
-          current.map((q) => (q.id === id ? formattedQuote : q))
+          current.map((q) => ((q.id || q._id) === id ? formattedQuote : q))
         );
         return formattedQuote;
       }
@@ -61,11 +61,44 @@ export function QuotesProvider({ children }) {
   const deleteQuote = useCallback(async (id) => {
     try {
       await api.delete(`/quotes/${id}`);
-      setQuotes((current) => current.filter((q) => q.id !== id));
+      setQuotes((current) => current.filter((q) => (q.id || q._id) !== id));
     } catch (error) {
       console.error('Failed to delete quote:', error);
       throw error.response?.data || error;
     }
+  }, []);
+
+  const toggleLikeQuote = useCallback(async (id) => {
+    try {
+      const response = await api.put(`/quotes/${id}/like`);
+      const updated = response.data?.data;
+      if (updated) {
+        const formattedQuote = { ...updated, id: updated._id };
+        setQuotes((current) =>
+          current.map((q) => ((q.id || q._id) === id ? formattedQuote : q))
+        );
+        return formattedQuote;
+      }
+    } catch (error) {
+      console.error('Failed to toggle like:', error);
+      throw error.response?.data || error;
+    }
+  }, []);
+
+  const toggleSaveQuote = useCallback(async (id, category) => {
+    try {
+      const response = await api.put(`/quotes/${id}/save`, { category });
+      return response.data?.data;
+    } catch (error) {
+      console.error('Failed to toggle save:', error);
+      throw error.response?.data || error;
+    }
+  }, []);
+
+  const incrementQuoteViewsLocally = useCallback((id) => {
+    setQuotes((current) =>
+      current.map((q) => ((q.id || q._id) === id ? { ...q, views: (q.views || 0) + 1 } : q))
+    );
   }, []);
 
   const mappedQuotes = useMemo(() => {
@@ -78,8 +111,11 @@ export function QuotesProvider({ children }) {
     addQuote,
     updateQuote,
     deleteQuote,
-    refetchQuotes: fetchQuotes
-  }), [mappedQuotes, loading, addQuote, updateQuote, deleteQuote, fetchQuotes]);
+    toggleLikeQuote,
+    toggleSaveQuote,
+    refetchQuotes: fetchQuotes,
+    incrementQuoteViewsLocally
+  }), [mappedQuotes, loading, addQuote, updateQuote, deleteQuote, toggleLikeQuote, toggleSaveQuote, fetchQuotes, incrementQuoteViewsLocally]);
 
   return <QuotesContext.Provider value={value}>{children}</QuotesContext.Provider>;
 }

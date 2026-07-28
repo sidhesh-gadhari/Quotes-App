@@ -13,7 +13,14 @@ import AddQuote from './pages/Admin/AddQuote';
 import ManageQuotes from './pages/Admin/ManageQuotes';
 import EditQuote from './pages/Admin/EditQuote';
 import Settings from './pages/Admin/Settings';
+import UserLayout from './layouts/UserLayout';
 import UserQuotes from './pages/User/UserQuotes';
+import UserSearch from './pages/User/UserSearch';
+import UserMessages from './pages/User/UserMessages';
+import UserAi from './pages/User/UserAi';
+import UserProfile from './pages/User/UserProfile';
+import UserProfileView from './pages/User/UserProfileView';
+import SharedQuoteView from './pages/Public/SharedQuoteView';
 
 function App() {
   return (
@@ -26,6 +33,7 @@ function App() {
               <Route path="/" element={<PublicRoute><Signup /></PublicRoute>} />
               <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
               <Route path="/verify-account" element={<VerifyAccount />} />
+              <Route path="/share/quote/:id" element={<SharedQuoteView />} />
               
               {/* Admin Protected Layout Context */}
               <Route path="/admin" element={<ProtectedRoute />}>
@@ -40,7 +48,14 @@ function App() {
 
               {/* User Protected Feed Context */}
               <Route path="/quotes" element={<ProtectedRoute />}>
-                <Route index element={<UserQuotes />} />
+                <Route element={<UserLayout />}>
+                  <Route index element={<UserQuotes />} />
+                  <Route path="search" element={<UserSearch />} />
+                  <Route path="messages" element={<UserMessages />} />
+                  <Route path="ai" element={<UserAi />} />
+                  <Route path="profile" element={<UserProfile />} />
+                  <Route path="user/:id" element={<UserProfileView />} />
+                </Route>
               </Route>
 
               {/* Catch-all fallback */}

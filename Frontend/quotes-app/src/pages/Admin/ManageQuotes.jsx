@@ -6,6 +6,7 @@ import FilterBar from '../../components/Admin/FilterBar';
 import QuoteCard from '../../components/Admin/QuoteCard';
 import EmptyState from '../../components/Admin/EmptyState';
 import GlassCard from '../../components/Admin/GlassCard';
+import ReelsViewer from '../../components/Shared/ReelsViewer';
 import api from '../../api/axios';
 import '../../styles/admin/manageQuotes.css';
 import { useQuotes } from '../../context/QuotesContext';
@@ -101,6 +102,23 @@ const ManageQuotes = () => {
               onDelete={handleDelete}
             />
           ))}
+        </div>
+      ) : viewMode === 'reels' ? (
+        <div style={{ display: 'flex', justifyContent: 'center', width: '100%', marginTop: '1rem' }}>
+          <ReelsViewer
+            quotes={filteredQuotes}
+            user={null}
+            savedQuotesMap={{}}
+            onLike={() => {}}
+            onSaveClick={() => {}}
+            onShareClick={() => {}}
+            onCopy={() => {}}
+            onDownload={() => {}}
+            isAdmin={true}
+            onEdit={(id) => navigate(`/admin/edit-quote/${id}`)}
+            onDelete={handleDelete}
+            onViewIncrement={() => {}}
+          />
         </div>
       ) : (
         <GlassCard className="cms-table-container-card">

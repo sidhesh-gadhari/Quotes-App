@@ -1,6 +1,9 @@
+import mongoose from 'mongoose';
 import Quote from '../models/Quote.js';
 
 export const getDashboardStats = async (ownerId) => {
+    const ownerObjectId = typeof ownerId === 'string' ? new mongoose.Types.ObjectId(ownerId) : ownerId;
+
     const totalQuotes = await Quote.countDocuments({ ownerId });
     const imageQuotes = await Quote.countDocuments({ ownerId, type: 'Image' });
     const videoQuotes = await Quote.countDocuments({ ownerId, type: 'Video' });
@@ -8,6 +11,13 @@ export const getDashboardStats = async (ownerId) => {
     
     const uniqueCategories = await Quote.distinct('category', { ownerId });
     const totalCategories = uniqueCategories.length;
+
+    // Calculate total views for this owner's quotes
+    const viewsResult = await Quote.aggregate([
+        { $match: { ownerId: ownerObjectId } },
+        { $group: { _id: null, totalViews: { $sum: '$views' } } }
+    ]);
+    const totalViews = viewsResult[0]?.totalViews || 0;
 
     // Calculate start of today (00:00:00.000)
     const startOfToday = new Date();
@@ -32,7 +42,8 @@ export const getDashboardStats = async (ownerId) => {
             totalAddedToday,
             imagesAddedToday,
             videosAddedToday,
-            textsAddedToday
+            textsAddedToday,
+            totalViews
         },
         recentQuotes
     };
