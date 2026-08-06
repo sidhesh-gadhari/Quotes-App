@@ -5,7 +5,7 @@ import SectionTitle from '../../components/Admin/SectionTitle';
 import {
   FiUser, FiSliders, FiMonitor, FiCamera, FiGlobe,
   FiLock, FiEye, FiEyeOff, FiTrendingUp, FiUploadCloud,
-  FiBell, FiAlertTriangle, FiDownload, FiRefreshCw, FiTrash2
+  FiAlertTriangle, FiTrash2
 } from 'react-icons/fi';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
@@ -133,18 +133,9 @@ const Settings = () => {
   const [compactMode, setCompactMode] = useState(false);
 
   // Upload Preferences
-  const [maxImageSize, setMaxImageSize] = useState('5MB');
-  const [maxVideoSize, setMaxVideoSize] = useState('25MB');
+  const [maxImageSize, setMaxImageSize] = useState('15MB');
+  const [maxVideoSize, setMaxVideoSize] = useState('40MB');
   const [allowedFormats, setAllowedFormats] = useState('JPEG, PNG, MP4');
-  const [autoCompress, setAutoCompress] = useState(true);
-  const [lazyLoad, setLazyLoad] = useState(true);
-
-  // Notification Settings
-  const [emailNotif, setEmailNotif] = useState(true);
-  const [browserNotif, setBrowserNotif] = useState(true);
-  const [weeklySummary, setWeeklySummary] = useState(false);
-  const [securityAlerts, setSecurityAlerts] = useState(true);
-  const [marketingEmails, setMarketingEmails] = useState(false);
   const [saveMessage, setSaveMessage] = useState('Unsaved parameters detected');
 
   useEffect(() => {
@@ -179,18 +170,9 @@ const Settings = () => {
             setCompactMode(Boolean(settings.dashboardPreferences.compactMode));
           }
           if (settings.uploadPreferences) {
-            setMaxImageSize(`${settings.uploadPreferences.maxImageSizeInMB || 5}MB`);
-            setMaxVideoSize(`${settings.uploadPreferences.maxVideoSizeInMB || 25}MB`);
+            setMaxImageSize(`${settings.uploadPreferences.maxImageSizeInMB || 15}MB`);
+            setMaxVideoSize(`${settings.uploadPreferences.maxVideoSizeInMB || 40}MB`);
             setAllowedFormats((settings.uploadPreferences.allowedAssetFormats || ['JPEG', 'PNG', 'MP4']).join(', '));
-            setAutoCompress(settings.uploadPreferences.autoCompressImages !== false);
-            setLazyLoad(settings.uploadPreferences.enableLazyLoading !== false);
-          }
-          if (settings.notificationChannels) {
-            setEmailNotif(settings.notificationChannels.emailNotifications !== false);
-            setBrowserNotif(settings.notificationChannels.browserNotifications !== false);
-            setWeeklySummary(Boolean(settings.notificationChannels.weeklySummary));
-            setSecurityAlerts(settings.notificationChannels.securityAlerts !== false);
-            setMarketingEmails(Boolean(settings.notificationChannels.marketingEmails));
           }
           setSaveMessage('Settings synchronized');
         }
@@ -204,59 +186,6 @@ const Settings = () => {
   useEffect(() => {
     document.body.classList.toggle('compact-mode', compactMode);
   }, [compactMode]);
-
-  const handleBrowserNotifToggle = (checked) => {
-    setBrowserNotif(checked);
-    if (checked && 'Notification' in window) {
-      Notification.requestPermission().then(permission => {
-        if (permission === 'granted') {
-          new Notification("QuoteVerse CMS", {
-            body: "Browser notifications are now operational!",
-            icon: "/Mikey.jpg"
-          });
-        }
-      });
-    }
-  };
-
-  const handleExportData = async () => {
-    try {
-      const response = await api.get('/quotes');
-      const quotesData = response.data?.data || [];
-      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(quotesData, null, 2));
-      const downloadAnchor = document.createElement('a');
-      downloadAnchor.setAttribute("href", dataStr);
-      downloadAnchor.setAttribute("download", "quotes_backup.json");
-      document.body.appendChild(downloadAnchor);
-      downloadAnchor.click();
-      downloadAnchor.remove();
-    } catch (error) {
-      console.error('Failed to export quotes:', error);
-      alert('Failed to export content data.');
-    }
-  };
-
-  const handleResetConfig = async () => {
-    if (window.confirm('Are you sure you want to reset all CMS configurations to factory defaults?')) {
-      try {
-        const defaults = {
-          cmsConfiguration: { siteName: 'QuoteVerse', siteDescription: 'Discover quotes that inspire your day.' },
-          quoteDefaults: { defaultStatus: 'Draft', defaultVisibility: 'Public', defaultCategory: 'Life', isFeaturedDefault: false },
-          dashboardPreferences: { cardsPerPage: 12, defaultLayoutView: 'grid', showStatistics: true, showRecentActivity: true, compactMode: false },
-          uploadPreferences: { maxImageSizeInMB: 5, maxVideoSizeInMB: 25, allowedAssetFormats: ['JPEG', 'PNG', 'MP4'], autoCompressImages: true, enableLazyLoading: true },
-          notificationChannels: { emailNotifications: true, browserNotifications: true, weeklySummary: false, securityAlerts: true, marketingEmails: false }
-        };
-        const response = await api.put('/settings', defaults);
-        if (response.data?.success) {
-          alert('CMS configurations reset successfully.');
-          window.location.reload();
-        }
-      } catch (error) {
-        console.error('Failed to reset config:', error);
-        alert('Failed to reset configurations.');
-      }
-    }
-  };
 
   const handleDeleteAccount = async () => {
     if (window.confirm('WARNING: Are you absolutely sure you want to delete your administrator account? This action is permanent and cannot be undone.')) {
@@ -294,18 +223,18 @@ const Settings = () => {
           compactMode
         },
         uploadPreferences: {
-          maxImageSizeInMB: parseInt(maxImageSize.replace('MB', ''), 10) || 5,
-          maxVideoSizeInMB: parseInt(maxVideoSize.replace('MB', ''), 10) || 25,
+          maxImageSizeInMB: 15,
+          maxVideoSizeInMB: 40,
           allowedAssetFormats: allowedFormats.split(',').map(s => s.trim().toUpperCase()),
-          autoCompressImages: autoCompress,
-          enableLazyLoading: lazyLoad
+          autoCompressImages: true,
+          enableLazyLoading: true
         },
         notificationChannels: {
-          emailNotifications: emailNotif,
-          browserNotifications: browserNotif,
-          weeklySummary,
-          securityAlerts,
-          marketingEmails
+          emailNotifications: true,
+          browserNotifications: true,
+          weeklySummary: false,
+          securityAlerts: true,
+          marketingEmails: false
         }
       };
 
@@ -531,72 +460,6 @@ const Settings = () => {
               </div>
             </GlassCard>
           )}
-
-          {/* Notification Settings */}
-          <GlassCard>
-            <SectionTitle
-              icon={<FiBell />}
-              title="Notification Settings"
-              description="Manage your notifications."
-            />
-
-            <div className="cms-settings-form-toggles">
-              <div className="cms-toggle-row">
-                <div className="toggle-label-group">
-                  <span className="toggle-main-text">Email Notifications</span>
-                  <span className="toggle-sub-text">Receive notifications via email.</span>
-                </div>
-                <label className="premium-switch-wrap">
-                  <input type="checkbox" checked={emailNotif} onChange={(e) => setEmailNotif(e.target.checked)} />
-                  <span className="premium-switch-slider"></span>
-                </label>
-              </div>
-
-              <div className="cms-toggle-row">
-                <div className="toggle-label-group">
-                  <span className="toggle-main-text">Browser Notifications</span>
-                  <span className="toggle-sub-text">Allow notifications in the browser.</span>
-                </div>
-                <label className="premium-switch-wrap">
-                  <input type="checkbox" checked={browserNotif} onChange={(e) => handleBrowserNotifToggle(e.target.checked)} />
-                  <span className="premium-switch-slider"></span>
-                </label>
-              </div>
-
-              <div className="cms-toggle-row">
-                <div className="toggle-label-group">
-                  <span className="toggle-main-text">Weekly Summary</span>
-                  <span className="toggle-sub-text">Receive a summary of activity every week.</span>
-                </div>
-                <label className="premium-switch-wrap">
-                  <input type="checkbox" checked={weeklySummary} onChange={(e) => setWeeklySummary(e.target.checked)} />
-                  <span className="premium-switch-slider"></span>
-                </label>
-              </div>
-
-              <div className="cms-toggle-row">
-                <div className="toggle-label-group">
-                  <span className="toggle-main-text">Security Alerts</span>
-                  <span className="toggle-sub-text">Receive alerts for security events.</span>
-                </div>
-                <label className="premium-switch-wrap">
-                  <input type="checkbox" checked={securityAlerts} onChange={(e) => setSecurityAlerts(e.target.checked)} />
-                  <span className="premium-switch-slider"></span>
-                </label>
-              </div>
-
-              <div className="cms-toggle-row">
-                <div className="toggle-label-group">
-                  <span className="toggle-main-text">Marketing Emails</span>
-                  <span className="toggle-sub-text">Receive marketing updates.</span>
-                </div>
-                <label className="premium-switch-wrap">
-                  <input type="checkbox" checked={marketingEmails} onChange={(e) => setMarketingEmails(e.target.checked)} />
-                  <span className="premium-switch-slider"></span>
-                </label>
-              </div>
-            </div>
-          </GlassCard>
         </div>
 
         {/* RIGHT COLUMN */}
@@ -788,20 +651,16 @@ const Settings = () => {
             <div className="cms-settings-form">
               <div className="cms-form-grid-2col">
                 <div className="form-group-element">
-                  <label htmlFor="max-img-size">Max Image Size</label>
-                  <select id="max-img-size" className="form-input-control" value={maxImageSize} onChange={(e) => setMaxImageSize(e.target.value)}>
-                    <option value="5MB">5 MB</option>
-                    <option value="10MB">10 MB</option>
-                    <option value="20MB">20 MB</option>
-                  </select>
+                  <label>Max Image Size</label>
+                  <div className="form-input-control" style={{ display: 'flex', alignItems: 'center', background: 'rgba(255,255,255,0.02)', color: 'var(--text-muted)' }}>
+                    15 MB (Fixed)
+                  </div>
                 </div>
                 <div className="form-group-element">
-                  <label htmlFor="max-vid-size">Max Video Size</label>
-                  <select id="max-vid-size" className="form-input-control" value={maxVideoSize} onChange={(e) => setMaxVideoSize(e.target.value)}>
-                    <option value="25MB">25 MB</option>
-                    <option value="50MB">50 MB</option>
-                    <option value="100MB">100 MB</option>
-                  </select>
+                  <label>Max Video Size</label>
+                  <div className="form-input-control" style={{ display: 'flex', alignItems: 'center', background: 'rgba(255,255,255,0.02)', color: 'var(--text-muted)' }}>
+                    40 MB (Fixed)
+                  </div>
                 </div>
               </div>
 
@@ -810,27 +669,6 @@ const Settings = () => {
                 <input id="allowed-formats" type="text" className="form-input-control" value={allowedFormats} onChange={(e) => setAllowedFormats(e.target.value)} />
               </div>
 
-              <div className="cms-toggle-row">
-                <div className="toggle-label-group">
-                  <span className="toggle-main-text">Auto Compress Images</span>
-                  <span className="toggle-sub-text">Automatically compress images to save space.</span>
-                </div>
-                <label className="premium-switch-wrap">
-                  <input type="checkbox" checked={autoCompress} onChange={(e) => setAutoCompress(e.target.checked)} />
-                  <span className="premium-switch-slider"></span>
-                </label>
-              </div>
-
-              <div className="cms-toggle-row">
-                <div className="toggle-label-group">
-                  <span className="toggle-main-text">Enable Lazy Loading</span>
-                  <span className="toggle-sub-text">Defer media loading to improve page speed.</span>
-                </div>
-                <label className="premium-switch-wrap">
-                  <input type="checkbox" checked={lazyLoad} onChange={(e) => setLazyLoad(e.target.checked)} />
-                  <span className="premium-switch-slider"></span>
-                </label>
-              </div>
             </div>
           </GlassCard>
 
@@ -843,22 +681,6 @@ const Settings = () => {
             />
 
             <div className="danger-zone-actions-list">
-              <div className="danger-action-item">
-                <div className="danger-info-block">
-                  <h5>Export All Content Data</h5>
-                  <p>Download your complete compiled metadata matrix array into a unified JSON schema.</p>
-                </div>
-                <button type="button" className="action-btn danger-trigger-btn" onClick={handleExportData}><FiDownload /><span>Export</span></button>
-              </div>
-
-              <div className="danger-action-item">
-                <div className="danger-info-block">
-                  <h5>Reset CMS Configuration</h5>
-                  <p>Purge all structural settings adjustments back to factory system variable states.</p>
-                </div>
-                <button type="button" className="action-btn danger-trigger-btn" onClick={handleResetConfig}><FiRefreshCw /><span>Reset</span></button>
-              </div>
-
               <div className="danger-action-item destructive">
                 <div className="danger-info-block">
                   <h5>Delete Administrator Account</h5>

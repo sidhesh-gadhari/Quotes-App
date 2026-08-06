@@ -1,5 +1,5 @@
 import { Outlet, NavLink, useLocation } from 'react-router-dom';
-import { FiHome, FiSearch, FiMessageSquare, FiCpu, FiUser, FiLogOut, FiCompass } from 'react-icons/fi';
+import { FiHome, FiSearch, FiMessageSquare, FiUser, FiLogOut, FiCompass } from 'react-icons/fi';
 import { useAuth } from '../context/AuthContext';
 import '../styles/user/userLayout.css';
 
@@ -50,11 +50,6 @@ const UserLayout = () => {
         <NavLink to="/quotes/messages" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
           <FiMessageSquare className="nav-icon" />
           <span className="nav-label">Messages</span>
-        </NavLink>
-        
-        <NavLink to="/quotes/ai" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
-          <FiCpu className="nav-icon" />
-          <span className="nav-label">AI</span>
         </NavLink>
         
         <NavLink to="/quotes/profile" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>

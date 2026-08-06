@@ -6,6 +6,20 @@ export const getSettingsByOwner = async (ownerId) => {
         // Create settings with defaults
         settings = await Settings.create({ ownerId });
     }
+    if (settings.uploadPreferences) {
+        let changed = false;
+        if (settings.uploadPreferences.maxImageSizeInMB !== 15) {
+            settings.uploadPreferences.maxImageSizeInMB = 15;
+            changed = true;
+        }
+        if (settings.uploadPreferences.maxVideoSizeInMB !== 40) {
+            settings.uploadPreferences.maxVideoSizeInMB = 40;
+            changed = true;
+        }
+        if (changed) {
+            await settings.save();
+        }
+    }
     return settings;
 };
 
@@ -26,7 +40,18 @@ export const updateSettingsByOwner = async (ownerId, updateData) => {
         settings.dashboardPreferences = { ...settings.dashboardPreferences, ...updateData.dashboardPreferences };
     }
     if (updateData.uploadPreferences) {
-        settings.uploadPreferences = { ...settings.uploadPreferences, ...updateData.uploadPreferences };
+        settings.uploadPreferences = { 
+            ...settings.uploadPreferences, 
+            ...updateData.uploadPreferences,
+            maxImageSizeInMB: 15,
+            maxVideoSizeInMB: 40
+        };
+    } else {
+        settings.uploadPreferences = {
+            ...settings.uploadPreferences,
+            maxImageSizeInMB: 15,
+            maxVideoSizeInMB: 40
+        };
     }
     if (updateData.notificationChannels) {
         settings.notificationChannels = { ...settings.notificationChannels, ...updateData.notificationChannels };

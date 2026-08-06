@@ -27,8 +27,8 @@ const settingsSchema = new mongoose.Schema(
             compactMode: { type: Boolean, default: false }
         },
         uploadPreferences: {
-            maxImageSizeInMB: { type: Number, default: 5 },
-            maxVideoSizeInMB: { type: Number, default: 25 },
+            maxImageSizeInMB: { type: Number, default: 15 },
+            maxVideoSizeInMB: { type: Number, default: 40 },
             allowedAssetFormats: { type: [String], default: ['JPEG', 'PNG', 'MP4'] },
             autoCompressImages: { type: Boolean, default: true },
             enableLazyLoading: { type: Boolean, default: true }

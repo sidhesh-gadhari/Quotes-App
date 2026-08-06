@@ -595,4 +595,48 @@
   margin: 0;
 }
 
+/* Custom Avatar Uploader Overlay */
+.active-avatar-wrap {
+  position: relative;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.active-avatar-wrap:hover {
+  transform: scale(1.03);
+}
+
+.avatar-hover-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  border-radius: 50%;
+}
+
+.active-avatar-wrap:hover .avatar-hover-overlay {
+  opacity: 1;
+}
+
+.btn-upload-avatar-txt {
+  background: none;
+  border: none;
+  color: var(--accent-blue, #3b82f6);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+  padding: 0.25rem 0.5rem;
+  transition: opacity 0.2s ease;
+}
+
+.btn-upload-avatar-txt:hover {
+  opacity: 0.8;
+  text-decoration: underline;
+}
+
 

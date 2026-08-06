@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from 'react-router-dom';
-import { FiGrid, FiPlusCircle, FiLayers, FiSettings, FiLogOut, FiFeather } from 'react-icons/fi';
+import { FiGrid, FiPlusCircle, FiLayers, FiSettings, FiLogOut, FiFeather, FiMessageSquare } from 'react-icons/fi';
 import { useAuth } from '../../context/AuthContext';
 
 const Sidebar = ({ isOpen, onNavigate }) => {
@@ -26,6 +26,11 @@ const Sidebar = ({ isOpen, onNavigate }) => {
         <NavLink to="/admin/manage-quotes" onClick={onNavigate} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
           <FiLayers className="nav-icon" />
           <span>Manage Quotes</span>
+        </NavLink>
+
+        <NavLink to="/admin/messages" onClick={onNavigate} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
+          <FiMessageSquare className="nav-icon" />
+          <span>Messages</span>
         </NavLink>
 
         <NavLink to="/admin/settings" onClick={onNavigate} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>

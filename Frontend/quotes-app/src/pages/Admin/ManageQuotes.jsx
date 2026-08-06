@@ -106,7 +106,7 @@ const ManageQuotes = () => {
       ) : viewMode === 'reels' ? (
         <div style={{ display: 'flex', justifyContent: 'center', width: '100%', marginTop: '1rem' }}>
           <ReelsViewer
-            quotes={filteredQuotes}
+            quotes={filteredQuotes.filter(q => q.type === 'Image' || q.type === 'Video')}
             user={null}
             savedQuotesMap={{}}
             onLike={() => {}}

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { FiSend, FiUser, FiMessageSquare, FiClock, FiChevronLeft } from 'react-icons/fi';
 import { useAuth } from '../../context/AuthContext';
 import { io } from 'socket.io-client';
@@ -10,6 +10,7 @@ import '../../styles/user/userMessages.css';
 const UserMessages = () => {
   const { user: currentUser } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
   const socketRef = useRef(null);
 
   const [contacts, setContacts] = useState([]);
@@ -39,7 +40,7 @@ const UserMessages = () => {
     }
 
     socket.on('receive_message', (data) => {
-      const { senderId, text, timestamp } = data;
+      const { senderId, text, timestamp, quote } = data;
       setMessages((prev) => {
         const conversation = prev[senderId] || [];
         return {
@@ -50,7 +51,8 @@ const UserMessages = () => {
               id: Date.now().toString(),
               sender: 'them',
               text,
-              timestamp
+              timestamp,
+              quote
             }
           ]
         };
@@ -70,7 +72,7 @@ const UserMessages = () => {
         const queryParams = new URLSearchParams(location.search);
         const chatUserId = queryParams.get('chat');
 
-        const response = await api.get('/auth/users/search');
+        const response = await api.get('/messages/users/active');
         let userList = response.data?.data || [];
 
         // Filter out logged-in user to prevent messaging self
@@ -132,7 +134,8 @@ const UserMessages = () => {
           id: msg._id,
           sender: msg.senderId === currentUser._id ? 'me' : 'them',
           text: msg.text,
-          timestamp: new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          timestamp: new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          quote: msg.quoteId
         }));
         setMessages(prev => ({
           ...prev,
@@ -250,12 +253,63 @@ const UserMessages = () => {
                   {/* Messages list */}
                   <div className="chat-history-scroll">
                     {chatHistory.map((msg) => (
-                      <div key={msg.id} className={`chat-message-bubble-wrapper ${msg.sender}`}>
+                      <div key={msg.id} className={`chat-message-bubble-wrapper ${msg.sender} ${msg.quote ? 'contains-quote-card' : ''}`}>
                         {msg.sender === 'them' && (
                           <img src={activeContact.avatarUrl || "/Mikey.jpg"} alt="" className="chat-bubble-avatar" />
                         )}
                         <div className="message-bubble-content">
-                          <p className="message-bubble-text">{msg.text}</p>
+                          {msg.quote ? (
+                            <div 
+                              className="chat-shared-quote-card"
+                              onClick={() => navigate('/quotes', { state: { initialQuoteId: msg.quote.id || msg.quote._id } })}
+                              style={{ cursor: 'pointer' }}
+                            >
+                              {/* Header: User avatar and name of creator */}
+                              <div className="shared-quote-card-header">
+                                <div className="shared-quote-creator-avatar">
+                                  <span>{(msg.quote.createdBy?.name || 'Q')[0].toUpperCase()}</span>
+                                </div>
+                                <div className="shared-quote-creator-info">
+                                  <span className="shared-quote-creator-name">
+                                    {msg.quote.createdBy?.name || 'QuoteVerse Creator'}
+                                  </span>
+                                  <span className="shared-quote-category-tag">{msg.quote.category}</span>
+                                </div>
+                              </div>
+
+                              {/* Body: Thumbnail preview */}
+                              <div className="shared-quote-card-preview">
+                                {msg.quote.type === 'Video' && msg.quote.mediaAsset?.url ? (
+                                  <div className="shared-quote-media-preview-container">
+                                    <video src={msg.quote.mediaAsset.url} className="shared-quote-media-preview" />
+                                    <div className="shared-quote-media-badge">Reel</div>
+                                  </div>
+                                ) : msg.quote.type === 'Image' && msg.quote.mediaAsset?.url ? (
+                                  <div className="shared-quote-media-preview-container">
+                                    <img src={msg.quote.mediaAsset.url} alt="Shared Quote" className="shared-quote-media-preview" />
+                                    <div className="shared-quote-media-badge">Photo</div>
+                                  </div>
+                                ) : (
+                                  <div className="shared-quote-text-preview-container">
+                                    <span className="quote-quote-mark-small">“</span>
+                                    <p className="shared-quote-text-body">{msg.quote.title}</p>
+                                  </div>
+                                )}
+                              </div>
+
+                              {/* Footer: Detail view metadata */}
+                              <div className="shared-quote-card-footer">
+                                <p className="shared-quote-footer-title">
+                                  {msg.quote.type !== 'Text' ? msg.quote.title : `— ${msg.quote.author || 'Unknown'}`}
+                                </p>
+                                {msg.quote.type !== 'Text' && (
+                                  <span className="shared-quote-footer-author">— {msg.quote.author || 'Unknown'}</span>
+                                )}
+                              </div>
+                            </div>
+                          ) : (
+                            <p className="message-bubble-text">{msg.text}</p>
+                          )}
                           <span className="message-bubble-time">
                             <FiClock style={{ fontSize: '0.625rem' }} /> {msg.timestamp}
                           </span>

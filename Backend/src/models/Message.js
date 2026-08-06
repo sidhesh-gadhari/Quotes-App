@@ -17,6 +17,11 @@ const messageSchema = new mongoose.Schema(
         text: {
             type: String,
             required: true
+        },
+        quoteId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'Quote',
+            default: null
         }
     },
     {

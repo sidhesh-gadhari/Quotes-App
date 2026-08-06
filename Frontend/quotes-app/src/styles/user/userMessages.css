@@ -356,3 +356,163 @@
     max-width: 85%;
   }
 }
+
+/* Rich Shared Post/Reel Card Styling */
+.chat-shared-quote-card {
+  width: 250px;
+  border-radius: 1rem;
+  border: 1px solid var(--border-light);
+  background: rgba(255, 255, 255, 0.03);
+  overflow: hidden;
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.2);
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  backdrop-filter: blur(8px);
+}
+
+.me .chat-shared-quote-card {
+  border-color: rgba(37, 99, 235, 0.4);
+  background: rgba(37, 99, 235, 0.1);
+}
+
+.chat-shared-quote-card:hover {
+  transform: translateY(-2px) scale(1.02);
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.3);
+}
+
+.me .chat-shared-quote-card:hover {
+  background: rgba(37, 99, 235, 0.15);
+}
+
+.shared-quote-card-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: rgba(0, 0, 0, 0.2);
+  border-bottom: 1px solid var(--border-light);
+}
+
+.shared-quote-creator-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent-blue);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 800;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.shared-quote-creator-info {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.shared-quote-creator-name {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shared-quote-category-tag {
+  font-size: 0.6rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.shared-quote-card-preview {
+  position: relative;
+  height: 150px;
+  background: rgba(0, 0, 0, 0.4);
+  overflow: hidden;
+}
+
+.shared-quote-media-preview-container {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+.shared-quote-media-preview {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.shared-quote-media-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: rgba(10, 15, 30, 0.75);
+  backdrop-filter: blur(4px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 20px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.shared-quote-text-preview-container {
+  padding: 16px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background: linear-gradient(135deg, rgba(30, 27, 75, 0.2) 0%, rgba(49, 16, 66, 0.2) 100%);
+}
+
+.quote-quote-mark-small {
+  color: rgba(255, 255, 255, 0.08);
+  font-size: 3rem;
+  line-height: 0;
+  margin-bottom: 8px;
+  user-select: none;
+}
+
+.shared-quote-text-body {
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--text-secondary);
+  font-style: italic;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 0;
+}
+
+.shared-quote-card-footer {
+  padding: 10px 14px;
+  background: rgba(0, 0, 0, 0.15);
+  border-top: 1px solid var(--border-light);
+}
+
+.shared-quote-footer-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0 0 2px 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shared-quote-footer-author {
+  font-size: 0.65rem;
+  color: var(--text-muted);
+}

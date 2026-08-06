@@ -1,9 +1,9 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useQuotes } from '../../context/QuotesContext';
 import api from '../../api/axios';
-import { FiUser, FiMail, FiLock, FiHeart, FiBookmark, FiEdit, FiCheckCircle, FiLogOut, FiSliders, FiTrash2, FiDownload, FiSend, FiCopy, FiCompass, FiX, FiVideo } from 'react-icons/fi';
+import { FiUser, FiMail, FiLock, FiHeart, FiBookmark, FiEdit, FiCheckCircle, FiLogOut, FiSliders, FiTrash2, FiDownload, FiSend, FiCopy, FiCompass, FiX, FiVideo, FiCamera } from 'react-icons/fi';
 import GlassCard from '../../components/Admin/GlassCard';
 import ReelsViewer from '../../components/Shared/ReelsViewer';
 import '../../styles/user/userProfile.css';
@@ -19,6 +19,46 @@ const UserProfile = () => {
   const [profileSuccess, setProfileSuccess] = useState('');
   const [profileError, setProfileError] = useState('');
   const [profileUpdating, setProfileUpdating] = useState(false);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const avatarInputRef = useRef(null);
+
+  // Synchronize state with context user once session is loaded
+  useEffect(() => {
+    if (user) {
+      setName(user.name || '');
+      setAvatarUrl(user.avatarUrl || '/Mikey.jpg');
+    }
+  }, [user]);
+
+  const handleAvatarUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      setIsUploadingAvatar(true);
+      setProfileError('');
+      setProfileSuccess('');
+
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const response = await api.post('/quotes/upload', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data'
+        }
+      });
+
+      const uploadedUrl = response.data?.data?.url;
+      if (uploadedUrl) {
+        setAvatarUrl(uploadedUrl);
+      }
+    } catch (err) {
+      console.error('Failed to upload custom avatar:', err);
+      setProfileError(err.response?.data?.message || 'Failed to upload custom profile picture.');
+    } finally {
+      setIsUploadingAvatar(false);
+    }
+  };
 
   // Password fields state
   const [currentPassword, setCurrentPassword] = useState('');
@@ -240,9 +280,32 @@ const UserProfile = () => {
             {/* Display Active Avatar */}
             <div className="avatar-selection-panel">
               <span className="input-field-label">Avatar Icon</span>
-              <div className="active-avatar-wrap">
+              <div className="active-avatar-wrap" onClick={() => avatarInputRef.current?.click()} title="Upload custom avatar image">
                 <img src={avatarUrl} alt="Active profile avatar" className="profile-active-avatar" />
+                <div className="avatar-hover-overlay">
+                  <FiCamera style={{ color: '#fff', fontSize: '1.25rem' }} />
+                </div>
               </div>
+              
+              <input
+                type="file"
+                ref={avatarInputRef}
+                onChange={handleAvatarUpload}
+                accept="image/*"
+                style={{ display: 'none' }}
+              />
+              
+              <div style={{ textAlign: 'center', marginTop: '-0.25rem' }}>
+                <button
+                  type="button"
+                  className="btn-upload-avatar-txt"
+                  onClick={() => avatarInputRef.current?.click()}
+                  disabled={isUploadingAvatar}
+                >
+                  {isUploadingAvatar ? 'Uploading image...' : 'Upload Custom Picture'}
+                </button>
+              </div>
+
               <div className="avatars-picker-grid">
                 {avatarsPool.map((url, idx) => (
                   <img

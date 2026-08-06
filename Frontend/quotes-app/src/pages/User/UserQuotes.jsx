@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useQuotes } from '../../context/QuotesContext';
 import { FiCopy, FiHeart, FiBookmark, FiSend, FiX, FiCheck, FiDownload } from 'react-icons/fi';
+import { io } from 'socket.io-client';
 import GlassCard from '../../components/Admin/GlassCard';
 import ReelsViewer from '../../components/Shared/ReelsViewer';
 import api from '../../api/axios';
@@ -127,7 +128,7 @@ const UserQuotes = () => {
     }
   };
 
-  const handleSendShare = (friend) => {
+  const handleSendShare = async (friend) => {
     const friendId = friend._id;
     const quote = activeShareQuote;
     if (!quote) return;
@@ -137,20 +138,50 @@ const UserQuotes = () => {
       api.post(`/quotes/${quoteId}/share`).catch(err => console.error(err));
     }
 
-    const currentChats = JSON.parse(localStorage.getItem('chat_messages') || '{}');
-    const conversation = currentChats[friendId] || [];
+    const shareText = `Shared Quote: "${quote.title}" — ${quote.author || 'Unknown'}`;
 
-    const shareMessage = {
-      id: Date.now().toString(),
-      sender: 'me',
-      text: `Shared Quote: "${quote.title}" — ${quote.author || 'Unknown'}`,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    };
+    try {
+      // 1. Save message to MongoDB so it persists in the database
+      const response = await api.post('/messages', { receiverId: friendId, text: shareText, quoteId });
+      const savedMsg = response.data?.data;
 
-    currentChats[friendId] = [...conversation, shareMessage];
-    localStorage.setItem('chat_messages', JSON.stringify(currentChats));
+      const timestamp = new Date(savedMsg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-    setSentFriends(prev => ({ ...prev, [friendId]: true }));
+      // 2. Emit live message event to socket server so recipient gets it real-time
+      try {
+        const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3000';
+        const socketUrl = backendUrl.replace('/api/v1', '');
+        const socket = io(socketUrl);
+        socket.emit('join', user?._id);
+        socket.emit('send_message', {
+          senderId: user?._id,
+          receiverId: friendId,
+          text: shareText,
+          timestamp,
+          quoteId,
+          quote
+        });
+        setTimeout(() => socket.disconnect(), 1000);
+      } catch (socketErr) {
+        console.error('Socket emit failed on share:', socketErr);
+      }
+
+      // 3. Update localStorage cache
+      const currentChats = JSON.parse(localStorage.getItem('chat_messages') || '{}');
+      const conversation = currentChats[friendId] || [];
+      const shareMessage = {
+        id: savedMsg._id,
+        sender: 'me',
+        text: shareText,
+        timestamp
+      };
+      currentChats[friendId] = [...conversation, shareMessage];
+      localStorage.setItem('chat_messages', JSON.stringify(currentChats));
+
+      setSentFriends(prev => ({ ...prev, [friendId]: true }));
+    } catch (err) {
+      console.error('Failed to send shared quote:', err);
+    }
   };
 
   const handleFollowToggle = async (creatorId) => {
