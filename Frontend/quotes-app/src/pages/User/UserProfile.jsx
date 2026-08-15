@@ -2,16 +2,19 @@ import { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useQuotes } from '../../context/QuotesContext';
+import { useTheme } from '../../context/ThemeContext';
+import { toast } from 'react-hot-toast';
 import api from '../../api/axios';
-import { FiUser, FiMail, FiLock, FiHeart, FiBookmark, FiEdit, FiCheckCircle, FiLogOut, FiSliders, FiTrash2, FiDownload, FiSend, FiCopy, FiCompass, FiX, FiVideo, FiCamera } from 'react-icons/fi';
+import { FiUser, FiMail, FiLock, FiHeart, FiBookmark, FiEdit, FiCheckCircle, FiLogOut, FiSliders, FiTrash2, FiDownload, FiSend, FiCopy, FiCompass, FiX, FiVideo, FiCamera, FiUsers } from 'react-icons/fi';
 import GlassCard from '../../components/Admin/GlassCard';
 import ReelsViewer from '../../components/Shared/ReelsViewer';
 import '../../styles/user/userProfile.css';
 
 const UserProfile = () => {
   const navigate = useNavigate();
-  const { user, restoreSession, logout, updateSavedQuotes } = useAuth();
+  const { user, restoreSession, logout, updateSavedQuotes, updateUserFields } = useAuth();
   const { quotes, toggleSaveQuote, toggleLikeQuote } = useQuotes();
+  const { theme, setTheme } = useTheme();
 
   // Profile fields state
   const [name, setName] = useState(user?.name || '');
@@ -20,6 +23,7 @@ const UserProfile = () => {
   const [profileError, setProfileError] = useState('');
   const [profileUpdating, setProfileUpdating] = useState(false);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [followLoading, setFollowLoading] = useState(false);
   const avatarInputRef = useRef(null);
 
   // Synchronize state with context user once session is loaded
@@ -31,6 +35,7 @@ const UserProfile = () => {
   }, [user]);
 
   const handleAvatarUpload = async (e) => {
+    if (isUploadingAvatar) return;
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -85,16 +90,10 @@ const UserProfile = () => {
     'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=150&h=150&q=80'
   ];
 
-  // Calculate statistics
-  const likedCount = quotes.filter(q => q.likes?.includes(user?._id)).length;
-  const savedTextCount = user?.savedQuotes?.filter(sq => sq.category === 'Text').length || 0;
-  const savedImageCount = user?.savedQuotes?.filter(sq => sq.category === 'Image').length || 0;
-  const savedVideoCount = user?.savedQuotes?.filter(sq => sq.category === 'Video').length || 0;
-
   // Map user saved quotes metadata list to actual quote object details from global context
   const savedQuotesWithDetails = useMemo(() => {
     if (!user?.savedQuotes || !quotes) return [];
-    return user.savedQuotes.map(sq => {
+    return [...user.savedQuotes].reverse().map(sq => {
       const qId = sq.quoteId?.toString();
       const quoteDetails = quotes.find(q => (q.id || q._id)?.toString() === qId);
       if (!quoteDetails) return null;
@@ -111,6 +110,20 @@ const UserProfile = () => {
 
   const savedText = useMemo(() => {
     return savedQuotesWithDetails.filter(q => q.savedCategory === 'Text' || q.type === 'Text');
+  }, [savedQuotesWithDetails]);
+
+  // Calculate statistics
+  const likedCount = useMemo(() => {
+    return quotes.filter(q => q.likes?.includes(user?._id)).length;
+  }, [quotes, user?._id]);
+
+  const savedTextCount = savedText.length;
+  const savedImageCount = useMemo(() => {
+    return savedQuotesWithDetails.filter(q => q.savedCategory === 'Image' || q.type === 'Image').length;
+  }, [savedQuotesWithDetails]);
+
+  const savedVideoCount = useMemo(() => {
+    return savedQuotesWithDetails.filter(q => q.savedCategory === 'Video' || q.type === 'Video').length;
   }, [savedQuotesWithDetails]);
 
   const handleUnsave = async (quoteId) => {
@@ -157,7 +170,7 @@ const UserProfile = () => {
       const quoteId = quote._id || quote.id;
       const shareUrl = `${window.location.origin}/share/quote/${quoteId}`;
       await navigator.clipboard.writeText(shareUrl);
-      alert('Share link copied to clipboard!');
+      toast.success('Share link copied to clipboard!');
       await api.post(`/quotes/${quoteId}/share`);
     } catch (err) {
       console.error('Failed to share:', err);
@@ -166,6 +179,7 @@ const UserProfile = () => {
 
   const handleUpdateProfile = async (e) => {
     e.preventDefault();
+    if (profileUpdating) return;
     if (!name.trim()) return setProfileError('Display name is required.');
     
     try {
@@ -187,6 +201,7 @@ const UserProfile = () => {
 
   const handleUpdatePassword = async (e) => {
     e.preventDefault();
+    if (passwordUpdating) return;
     if (!currentPassword || !newPassword || !confirmPassword) {
       return setPasswordError('All password fields are required.');
     }
@@ -220,10 +235,32 @@ const UserProfile = () => {
     }
   };
 
+  const [activeModal, setActiveModal] = useState(null); // 'followers', 'following', or null
+
+  const handleModalFollowToggle = async (targetId) => {
+    if (followLoading) return;
+    try {
+      setFollowLoading(true);
+      const response = await api.put(`/auth/users/${targetId}/follow`);
+      const followData = response.data?.data;
+      if (followData) {
+        updateUserFields(followData.currentUser);
+      }
+    } catch (err) {
+      console.error('Failed to toggle follow status from modal:', err);
+    } finally {
+      setFollowLoading(false);
+    }
+  };
+
+  const isFollowingUser = (targetId) => {
+    return user?.following?.some(f => (f._id || f) === targetId);
+  };
+
   return (
     <div className="profile-section-container">
       {/* Stats Counter Cards Grid */}
-      <section className="stats-cards-grid">
+      <section className="stats-cards-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}>
         <GlassCard className="profile-stat-card">
           <div className="stat-icon-wrapper like-color">
             <FiHeart />
@@ -263,6 +300,34 @@ const UserProfile = () => {
             <span className="stat-label">Saved Videos</span>
           </div>
         </GlassCard>
+
+        <GlassCard 
+          className="profile-stat-card clickable" 
+          onClick={() => setActiveModal('followers')}
+          style={{ cursor: 'pointer' }}
+        >
+          <div className="stat-icon-wrapper" style={{ background: 'rgba(59, 130, 246, 0.15)', color: '#3b82f6' }}>
+            <FiUsers />
+          </div>
+          <div className="stat-content">
+            <span className="stat-number">{user?.followers?.length || 0}</span>
+            <span className="stat-label">Followers</span>
+          </div>
+        </GlassCard>
+
+        <GlassCard 
+          className="profile-stat-card clickable" 
+          onClick={() => setActiveModal('following')}
+          style={{ cursor: 'pointer' }}
+        >
+          <div className="stat-icon-wrapper" style={{ background: 'rgba(16, 185, 129, 0.15)', color: '#10b981' }}>
+            <FiUsers />
+          </div>
+          <div className="stat-content">
+            <span className="stat-number">{user?.following?.length || 0}</span>
+            <span className="stat-label">Following</span>
+          </div>
+        </GlassCard>
       </section>
 
       <div className="profile-forms-layout">
@@ -280,7 +345,16 @@ const UserProfile = () => {
             {/* Display Active Avatar */}
             <div className="avatar-selection-panel">
               <span className="input-field-label">Avatar Icon</span>
-              <div className="active-avatar-wrap" onClick={() => avatarInputRef.current?.click()} title="Upload custom avatar image">
+              <div 
+                className="active-avatar-wrap" 
+                onClick={() => {
+                  if (!isUploadingAvatar && !profileUpdating) {
+                    avatarInputRef.current?.click();
+                  }
+                }} 
+                title="Upload custom avatar image"
+                style={(isUploadingAvatar || profileUpdating) ? { pointerEvents: 'none', opacity: 0.6 } : {}}
+              >
                 <img src={avatarUrl} alt="Active profile avatar" className="profile-active-avatar" />
                 <div className="avatar-hover-overlay">
                   <FiCamera style={{ color: '#fff', fontSize: '1.25rem' }} />
@@ -300,20 +374,25 @@ const UserProfile = () => {
                   type="button"
                   className="btn-upload-avatar-txt"
                   onClick={() => avatarInputRef.current?.click()}
-                  disabled={isUploadingAvatar}
+                  disabled={isUploadingAvatar || profileUpdating}
                 >
                   {isUploadingAvatar ? 'Uploading image...' : 'Upload Custom Picture'}
                 </button>
               </div>
 
-              <div className="avatars-picker-grid">
+              <div className="avatars-picker-grid" style={(profileUpdating || isUploadingAvatar) ? { pointerEvents: 'none' } : {}}>
                 {avatarsPool.map((url, idx) => (
                   <img
                     key={idx}
                     src={url}
                     alt={`Avatar option ${idx + 1}`}
                     className={`avatar-option-item ${avatarUrl === url ? 'selected' : ''}`}
-                    onClick={() => setAvatarUrl(url)}
+                    onClick={() => {
+                      if (!profileUpdating && !isUploadingAvatar) {
+                        setAvatarUrl(url);
+                      }
+                    }}
+                    style={(profileUpdating || isUploadingAvatar) ? { opacity: 0.5, cursor: 'not-allowed' } : {}}
                   />
                 ))}
               </div>
@@ -327,8 +406,9 @@ const UserProfile = () => {
                   type="text"
                   id="profile-name"
                   value={name}
+                  disabled={profileUpdating || isUploadingAvatar}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Enter name..."
+                  placeholder="Enter display name..."
                   className="profile-text-input"
                 />
               </div>
@@ -351,9 +431,9 @@ const UserProfile = () => {
             <button
               type="submit"
               className="btn-submit-profile"
-              disabled={profileUpdating}
+              disabled={profileUpdating || isUploadingAvatar}
             >
-              <span>{profileUpdating ? 'Updating details...' : 'Save Settings'}</span>
+              <span>{profileUpdating ? 'Updating details...' : isUploadingAvatar ? 'Waiting for upload...' : 'Save Settings'}</span>
             </button>
           </form>
         </GlassCard>
@@ -378,6 +458,7 @@ const UserProfile = () => {
                     type="password"
                     id="current-pass"
                     value={currentPassword}
+                    disabled={passwordUpdating}
                     onChange={(e) => setCurrentPassword(e.target.value)}
                     placeholder="Enter current password..."
                     className="profile-text-input"
@@ -393,6 +474,7 @@ const UserProfile = () => {
                     type="password"
                     id="new-pass"
                     value={newPassword}
+                    disabled={passwordUpdating}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="Min 8 characters..."
                     className="profile-text-input"
@@ -408,6 +490,7 @@ const UserProfile = () => {
                     type="password"
                     id="confirm-pass"
                     value={confirmPassword}
+                    disabled={passwordUpdating}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Retype new password..."
                     className="profile-text-input"
@@ -472,6 +555,23 @@ const UserProfile = () => {
                 <option value="z-a">Z - A</option>
               </select>
             </div>
+
+            <div className="profile-form-group">
+              <label htmlFor="pref-theme">Theme Mode</label>
+              <select
+                id="pref-theme"
+                value={theme}
+                onChange={(e) => {
+                  setTheme(e.target.value);
+                }}
+                className="profile-text-input"
+                style={{ background: 'var(--input-bg)', border: '1px solid var(--border-medium)', cursor: 'pointer', outline: 'none', width: '100%', padding: '0.75rem 1rem', borderRadius: 'var(--radius-sm)' }}
+              >
+                <option value="dark">Dark Mode</option>
+                <option value="light">Light Mode</option>
+                <option value="system">System Default</option>
+              </select>
+            </div>
           </div>
         </GlassCard>
       </div>
@@ -534,34 +634,8 @@ const UserProfile = () => {
                           {isVideo ? 'Video' : 'Photo'}
                         </span>
                         
-                        <div className="saved-card-bottom">
+                        <div className="saved-card-bottom" style={{ justifyContent: 'center', textAlign: 'center' }}>
                           <p className="saved-card-title">{quote.title}</p>
-                          <div className="saved-card-actions">
-                            <button 
-                              type="button" 
-                              className="saved-action-icon-btn"
-                              onClick={(e) => { e.stopPropagation(); handleDownload(quote); }}
-                              title="Download media"
-                            >
-                              <FiDownload />
-                            </button>
-                            <button 
-                              type="button" 
-                              className="saved-action-icon-btn"
-                              onClick={(e) => { e.stopPropagation(); handleShare(quote); }}
-                              title="Copy Share Link"
-                            >
-                              <FiSend />
-                            </button>
-                            <button 
-                              type="button" 
-                              className="saved-action-icon-btn delete-btn"
-                              onClick={(e) => { e.stopPropagation(); handleUnsave(qId); }}
-                              title="Unsave Quote"
-                            >
-                              <FiTrash2 />
-                            </button>
-                          </div>
                         </div>
                       </div>
                     </div>
@@ -592,32 +666,6 @@ const UserProfile = () => {
                       <p className="saved-text-content">"{quote.title}"</p>
                       <div className="saved-text-meta">
                         <span className="saved-text-author">— {quote.author || 'Unknown'}</span>
-                        <div className="saved-card-actions">
-                          <button 
-                            type="button" 
-                            className="saved-action-icon-btn"
-                            onClick={(e) => { e.stopPropagation(); handleCopyText(quote.title, qId); }}
-                            title="Copy text"
-                          >
-                            {copiedId === qId ? <FiCheckCircle style={{ color: '#34d399' }} /> : <FiCopy />}
-                          </button>
-                          <button 
-                            type="button" 
-                            className="saved-action-icon-btn"
-                            onClick={(e) => { e.stopPropagation(); handleShare(quote); }}
-                            title="Copy Share Link"
-                          >
-                            <FiSend />
-                          </button>
-                          <button 
-                            type="button" 
-                            className="saved-action-icon-btn delete-btn"
-                            onClick={(e) => { e.stopPropagation(); handleUnsave(qId); }}
-                            title="Unsave Quote"
-                          >
-                            <FiTrash2 />
-                          </button>
-                        </div>
                       </div>
                     </GlassCard>
                   );
@@ -643,6 +691,159 @@ const UserProfile = () => {
         </button>
       </GlassCard>
 
+      {/* Followers/Following Modal Overlay */}
+      {activeModal && (
+        <div className="modal-backdrop-custom" style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: 'rgba(0, 0, 0, 0.7)',
+          backdropFilter: 'blur(8px)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 1000,
+          animation: 'fadeIn 0.25s ease'
+        }}>
+          <GlassCard style={{
+            width: '90%',
+            maxWidth: '420px',
+            maxHeight: '80vh',
+            display: 'flex',
+            flexDirection: 'column',
+            padding: '1.5rem',
+            boxShadow: '0 20px 50px rgba(0, 0, 0, 0.5)',
+            border: '1px solid var(--border-medium)'
+          }}>
+            {/* Modal Header */}
+            <div style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              borderBottom: '1px solid var(--border-light)',
+              paddingBottom: '0.75rem',
+              marginBottom: '1rem'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <FiUsers style={{ color: 'var(--accent-blue, #3b82f6)' }} />
+                <h3 style={{ margin: 0, textTransform: 'capitalize', color: 'var(--text-primary)', fontSize: '1.1rem' }}>
+                  {activeModal === 'followers' ? 'Followers' : 'Following'}
+                </h3>
+              </div>
+              <button 
+                type="button" 
+                onClick={() => setActiveModal(null)} 
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  color: 'var(--text-muted)',
+                  cursor: 'pointer',
+                  fontSize: '1.25rem',
+                  display: 'flex',
+                  alignItems: 'center'
+                }}
+              >
+                <FiX />
+              </button>
+            </div>
+
+            {/* Modal Body / User list */}
+            <div style={{
+              overflowY: 'auto',
+              flexGrow: 1,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '12px',
+              paddingRight: '4px'
+            }}>
+              {((activeModal === 'followers' ? user?.followers : user?.following) || []).length === 0 ? (
+                <div style={{
+                  textAlign: 'center',
+                  padding: '2rem 1rem',
+                  color: 'var(--text-dimmed)'
+                }}>
+                  <p style={{ margin: 0, fontSize: '0.875rem' }}>
+                    No users to display here.
+                  </p>
+                </div>
+              ) : (
+                (activeModal === 'followers' ? user?.followers : user?.following).map((u) => {
+                  const targetId = u._id || u;
+                  const isFollowing = isFollowingUser(targetId);
+                  const isSelf = targetId === user?._id;
+
+                  return (
+                    <div 
+                      key={targetId}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        padding: '8px 12px',
+                        background: 'var(--input-bg)',
+                        border: '1px solid var(--border-light)',
+                        borderRadius: '10px'
+                      }}
+                    >
+                      <div 
+                        style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }}
+                        onClick={() => {
+                          setActiveModal(null);
+                          // Route correctly based on role/layout path context
+                          navigate(user.role !== 'Viewer' ? `/admin/user/${targetId}` : `/quotes/user/${targetId}`);
+                        }}
+                      >
+                        <div style={{
+                          width: '2rem',
+                          height: '2rem',
+                          borderRadius: '50%',
+                          background: 'linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: '0.85rem',
+                          fontWeight: 'bold',
+                          color: '#fff'
+                        }}>
+                          {u.name ? u.name.charAt(0).toUpperCase() : 'U'}
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column' }}>
+                          <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)' }}>{u.name || 'User'}</span>
+                          <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>{u.role || 'Member'}</span>
+                        </div>
+                      </div>
+
+                      {/* Action buttons */}
+                      {!isSelf && (
+                        <button
+                          type="button"
+                          onClick={() => handleModalFollowToggle(targetId)}
+                          disabled={followLoading}
+                          style={{
+                            background: isFollowing ? 'var(--input-bg)' : '#0095f6',
+                            color: isFollowing ? 'var(--text-primary)' : '#fff',
+                            border: isFollowing ? '1px solid var(--border-medium)' : 'none',
+                            borderRadius: '6px',
+                            fontSize: '0.75rem',
+                            fontWeight: '600',
+                            padding: '4px 12px',
+                            cursor: 'pointer',
+                            transition: 'all 0.15s ease'
+                          }}
+                        >
+                          {isFollowing ? 'Following' : 'Follow'}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </GlassCard>
+        </div>
+      )}
 
     </div>
   );

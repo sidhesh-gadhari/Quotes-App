@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { FiLock, FiRefreshCw, FiLogOut } from 'react-icons/fi';
 import { useAuth } from '../../context/AuthContext';
+import { toast } from 'react-hot-toast';
 import api from '../../api/axios';
 import './Auth.css';
 
@@ -31,8 +32,9 @@ function VerifyAccount() {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (isSubmitting) return;
         if (!code.trim() || code.length !== 6) {
-            alert('Please enter a valid 6-digit verification code.');
+            toast.error('Please enter a valid 6-digit verification code.');
             return;
         }
 
@@ -40,26 +42,27 @@ function VerifyAccount() {
             setIsSubmitting(true);
             const response = await api.post('/auth/verify', { token: code.trim() });
             if (response.data?.success) {
-                alert('Account verified successfully!');
+                toast.success('Account verified successfully!');
                 await restoreSession();
                 navigate('/admin');
             }
         } catch (error) {
-            alert(error.response?.data?.message || 'Verification failed. Please check the code.');
+            toast.error(error.response?.data?.message || 'Verification failed. Please check the code.');
         } finally {
             setIsSubmitting(false);
         }
     };
 
     const handleResend = async () => {
+        if (isResending) return;
         try {
             setIsResending(true);
             const response = await api.post('/auth/resend-verification');
             if (response.data?.success) {
-                alert('A new verification code has been sent to your email.');
+                toast.success('A new verification code has been sent to your email.');
             }
         } catch (error) {
-            alert(error.response?.data?.message || 'Failed to resend verification code.');
+            toast.error(error.response?.data?.message || 'Failed to resend verification code.');
         } finally {
             setIsResending(false);
         }
@@ -93,12 +96,13 @@ function VerifyAccount() {
                                 value={code}
                                 onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
                                 required
+                                disabled={isSubmitting || isResending}
                                 aria-label="Enter email verification code"
                                 style={{ letterSpacing: '2px', fontWeight: 'bold' }}
                             />
                         </div>
 
-                        <button type="submit" className="auth-submit-btn" disabled={isSubmitting}>
+                        <button type="submit" className="auth-submit-btn" disabled={isSubmitting || isResending}>
                             {isSubmitting ? 'Verifying...' : 'Verify Account'}
                         </button>
                     </form>
@@ -108,7 +112,7 @@ function VerifyAccount() {
                             type="button" 
                             className="text-btn" 
                             onClick={handleResend} 
-                            disabled={isResending}
+                            disabled={isSubmitting || isResending}
                             style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', margin: '0 auto', background: 'none', border: 'none', color: 'var(--accent-blue)', cursor: 'pointer', fontSize: '0.875rem' }}
                         >
                             <FiRefreshCw className={isResending ? 'spin-animation' : ''} />
@@ -119,6 +123,7 @@ function VerifyAccount() {
                             type="button" 
                             className="text-btn" 
                             onClick={handleLogout}
+                            disabled={isSubmitting || isResending}
                             style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', margin: '0 auto', background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '0.875rem' }}
                         >
                             <FiLogOut />

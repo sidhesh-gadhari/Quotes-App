@@ -199,6 +199,9 @@
 .btn-submit-profile:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+  pointer-events: none !important;
+  transform: none !important;
+  box-shadow: none !important;
 }
 
 /* Avatar selection panel */
@@ -639,4 +642,43 @@
   text-decoration: underline;
 }
 
+/* ===== Light Theme Overrides ===== */
+[data-theme="light"] .profile-settings-card {
+  border: 1px solid rgba(15, 23, 42, 0.06);
+}
 
+[data-theme="light"] .profile-avatar-section {
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="light"] .profile-edit-input,
+[data-theme="light"] .profile-edit-textarea {
+  background: rgba(15, 23, 42, 0.03);
+  border: 1px solid rgba(15, 23, 42, 0.1);
+}
+
+[data-theme="light"] .profile-edit-input:focus,
+[data-theme="light"] .profile-edit-textarea:focus {
+  border-color: rgba(59, 130, 246, 0.4);
+  background: rgba(255, 255, 255, 0.9);
+}
+
+[data-theme="light"] .saved-category-card {
+  background: rgba(15, 23, 42, 0.03);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="light"] .saved-category-card:hover {
+  background: rgba(15, 23, 42, 0.05);
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+[data-theme="light"] .saved-action-icon-btn {
+  background: rgba(15, 23, 42, 0.06);
+  border: 1px solid rgba(15, 23, 42, 0.1);
+}
+
+[data-theme="light"] .theme-toggle-btn {
+  background: rgba(15, 23, 42, 0.08);
+  border: 1px solid rgba(15, 23, 42, 0.12);
+}

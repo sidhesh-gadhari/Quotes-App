@@ -28,6 +28,7 @@ const QuoteCard = ({ id, title, category, status, type, createdAt, author, isTab
 
   const formattedDate = formatISTDate(createdAt);
   const likesCount = likes?.length || 0;
+  const viewsCount = Math.max(views || 0, likesCount);
 
   if (isTableView) {
     return (
@@ -59,7 +60,7 @@ const QuoteCard = ({ id, title, category, status, type, createdAt, author, isTab
                   <FiHeart style={{ fill: 'rgba(239, 68, 68, 0.2)' }} /> {likesCount}
                 </span>
                 <span style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#60a5fa', fontSize: '0.75rem', fontWeight: 600 }}>
-                  <FiEye /> {views || 0}
+                  <FiEye /> {viewsCount}
                 </span>
               </div>
             </div>
@@ -114,7 +115,7 @@ const QuoteCard = ({ id, title, category, status, type, createdAt, author, isTab
               <FiHeart style={{ fill: 'rgba(239, 68, 68, 0.2)' }} /> {likesCount} {likesCount === 1 ? 'like' : 'likes'}
             </span>
             <span style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#60a5fa', fontSize: '0.75rem', fontWeight: 600 }}>
-              <FiEye /> {views || 0} {views === 1 ? 'view' : 'views'}
+              <FiEye /> {viewsCount} {viewsCount === 1 ? 'view' : 'views'}
             </span>
           </div>
           <span className="cms-card-date">{formattedDate}</span>

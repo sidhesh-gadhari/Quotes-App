@@ -9,6 +9,7 @@ import {
 } from 'react-icons/fi';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
+import { toast } from 'react-hot-toast';
 import api from '../../api/axios';
 import '../../styles/admin/settings.css';
 
@@ -18,6 +19,7 @@ const Settings = () => {
 
   const avatarInputRef = useRef(null);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [isSavingSettings, setIsSavingSettings] = useState(false);
   const [isUpdatingProfile, setIsUpdatingProfile] = useState(false);
 
   const handleAvatarUpload = async (e) => {
@@ -40,12 +42,12 @@ const Settings = () => {
         const profileRes = await api.put('/auth/profile', { avatarUrl: uploadedUrl });
         if (profileRes.data?.success) {
           await restoreSession();
-          alert('Profile picture updated successfully!');
+          toast.success('Profile picture updated successfully!');
         }
       }
     } catch (error) {
       console.error('Failed to upload avatar:', error);
-      alert('Failed to upload avatar image.');
+      toast.error('Failed to upload avatar image.');
     } finally {
       setIsUploadingAvatar(false);
     }
@@ -53,7 +55,7 @@ const Settings = () => {
 
   const handleUpdateProfile = async () => {
     if (!adminName.trim()) {
-      alert('Profile name cannot be empty.');
+      toast.error('Profile name cannot be empty.');
       return;
     }
     try {
@@ -64,11 +66,11 @@ const Settings = () => {
       });
       if (response.data?.success) {
         await restoreSession();
-        alert('Profile updated successfully!');
+        toast.success('Profile updated successfully!');
       }
     } catch (error) {
       console.error('Failed to update profile:', error);
-      alert(error.response?.data?.message || 'Failed to update profile.');
+      toast.error(error.response?.data?.message || 'Failed to update profile.');
     } finally {
       setIsUpdatingProfile(false);
     }
@@ -96,15 +98,15 @@ const Settings = () => {
 
   const handleUpdatePassword = async () => {
     if (!currentPassword || !newPassword || !confirmPassword) {
-      alert('Please fill in all password fields.');
+      toast.error('Please fill in all password fields.');
       return;
     }
     if (newPassword !== confirmPassword) {
-      alert('New password and confirmation do not match.');
+      toast.error('New password and confirmation do not match.');
       return;
     }
     if (newPassword.length < 8) {
-      alert('New password must be at least 8 characters long.');
+      toast.error('New password must be at least 8 characters long.');
       return;
     }
 
@@ -114,12 +116,12 @@ const Settings = () => {
         currentPassword,
         newPassword
       });
-      alert(response.data?.message || 'Password updated successfully!');
+      toast.success(response.data?.message || 'Password updated successfully!');
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
     } catch (error) {
-      alert(error.response?.data?.message || 'Failed to update password.');
+      toast.error(error.response?.data?.message || 'Failed to update password.');
     } finally {
       setIsUpdatingPass(false);
     }
@@ -187,23 +189,76 @@ const Settings = () => {
     document.body.classList.toggle('compact-mode', compactMode);
   }, [compactMode]);
 
-  const handleDeleteAccount = async () => {
-    if (window.confirm('WARNING: Are you absolutely sure you want to delete your administrator account? This action is permanent and cannot be undone.')) {
-      try {
-        const response = await api.delete('/auth/delete-account');
-        if (response.data?.success) {
-          alert('Account deleted successfully. Redirecting...');
-          window.location.href = '/';
-        }
-      } catch (error) {
-        console.error('Failed to delete account:', error);
-        alert(error.response?.data?.message || 'Failed to delete account.');
+  const handleDeleteAccount = () => {
+    toast((t) => (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        <p style={{ margin: 0, fontSize: '0.85rem', fontWeight: 500, color: '#fff' }}>
+          WARNING: Are you absolutely sure you want to delete your administrator account? This action is permanent and cannot be undone.
+        </p>
+        <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+          <button
+            onClick={() => toast.dismiss(t.id)}
+            style={{
+              background: 'rgba(255, 255, 255, 0.05)',
+              border: '1px solid rgba(255, 255, 255, 0.1)',
+              color: 'var(--text-secondary)',
+              padding: '4px 10px',
+              borderRadius: '4px',
+              fontSize: '0.75rem',
+              cursor: 'pointer'
+            }}
+          >
+            Cancel
+          </button>
+          <button
+            onClick={async () => {
+              toast.dismiss(t.id);
+              try {
+                const response = await api.delete('/auth/delete-account');
+                if (response.data?.success) {
+                  toast.success('Account deleted successfully. Redirecting...');
+                  window.location.href = '/';
+                }
+              } catch (error) {
+                console.error('Failed to delete account:', error);
+                toast.error(error.response?.data?.message || 'Failed to delete account.');
+              }
+            }}
+            style={{
+              background: '#ef4444',
+              border: 'none',
+              color: '#fff',
+              padding: '4px 10px',
+              borderRadius: '4px',
+              fontSize: '0.75rem',
+              cursor: 'pointer',
+              fontWeight: 600
+            }}
+          >
+            Delete
+          </button>
+        </div>
+      </div>
+    ), {
+      duration: 10000,
+      position: 'top-center',
+      style: {
+        background: '#1f2937',
+        border: '1px solid rgba(255, 255, 255, 0.08)',
+        padding: '12px 16px',
+        color: '#fff',
+        borderRadius: '8px',
+        boxShadow: '0 10px 25px rgba(0, 0, 0, 0.3)',
+        maxWidth: '400px'
       }
-    }
+    });
   };
 
   const saveSettings = async () => {
+    if (isSavingSettings) return;
     try {
+      setIsSavingSettings(true);
+      setSaveMessage('Saving parameters...');
       const updatePayload = {
         cmsConfiguration: {
           siteName,
@@ -246,6 +301,8 @@ const Settings = () => {
     } catch (error) {
       console.error('Failed to save settings:', error);
       setSaveMessage('Error: Failed to save changes.');
+    } finally {
+      setIsSavingSettings(false);
     }
   };
 
@@ -699,9 +756,11 @@ const Settings = () => {
         <div className="save-bar-inner">
           <span className="save-bar-hint-text" role="status">{saveMessage}</span>
           <div className="save-bar-actions-group">
-            <button type="button" className="action-btn" onClick={() => setSaveMessage('Changes discarded')}>Cancel</button>
-            <button type="button" className="action-btn" onClick={() => window.location.reload()}>Reset</button>
-            <button type="button" className="db-primary-btn save-bar-btn-primary" onClick={saveSettings}>Save Changes</button>
+            <button type="button" className="action-btn" onClick={() => setSaveMessage('Changes discarded')} disabled={isSavingSettings}>Cancel</button>
+            <button type="button" className="action-btn" onClick={() => window.location.reload()} disabled={isSavingSettings}>Reset</button>
+            <button type="button" className="db-primary-btn save-bar-btn-primary" onClick={saveSettings} disabled={isSavingSettings}>
+              {isSavingSettings ? 'Saving...' : 'Save Changes'}
+            </button>
           </div>
         </div>
       </div>

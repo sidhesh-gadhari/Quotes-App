@@ -644,3 +644,54 @@
   align-items: center;
   gap: 0.25rem;
 }
+
+/* ===== Light Theme Overrides ===== */
+[data-theme="light"] .select-wrapper select option {
+  background: #ffffff;
+  color: #0f172a;
+}
+
+[data-theme="light"] .feed-quote-card:hover {
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+[data-theme="light"] .feed-card-user-avatar {
+  border: 1px solid rgba(15, 23, 42, 0.1);
+}
+
+[data-theme="light"] .save-category-popover {
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12), 0 0 10px rgba(59, 130, 246, 0.08);
+}
+
+[data-theme="light"] .popover-option-btn:hover {
+  background: rgba(15, 23, 42, 0.05);
+}
+
+[data-theme="light"] .share-modal-card {
+  background: rgba(255, 255, 255, 0.92) !important;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.12),
+              0 0 20px rgba(59, 130, 246, 0.06);
+}
+
+[data-theme="light"] .share-close-btn:hover {
+  background: rgba(15, 23, 42, 0.06);
+}
+
+[data-theme="light"] .share-friend-item {
+  background: rgba(15, 23, 42, 0.02);
+}
+
+[data-theme="light"] .share-friend-item:hover {
+  background: rgba(15, 23, 42, 0.04);
+}
+
+[data-theme="light"] .share-friend-avatar {
+  border: 1px solid rgba(15, 23, 42, 0.1);
+}
+
+[data-theme="light"] .share-friends-list::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, 0.12);
+}

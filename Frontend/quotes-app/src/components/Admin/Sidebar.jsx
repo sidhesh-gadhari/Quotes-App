@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from 'react-router-dom';
-import { FiGrid, FiPlusCircle, FiLayers, FiSettings, FiLogOut, FiFeather, FiMessageSquare } from 'react-icons/fi';
+import { FiGrid, FiPlusCircle, FiLayers, FiSettings, FiLogOut, FiFeather, FiMessageSquare, FiUser, FiSearch } from 'react-icons/fi';
 import { useAuth } from '../../context/AuthContext';
 
 const Sidebar = ({ isOpen, onNavigate }) => {
@@ -9,7 +9,7 @@ const Sidebar = ({ isOpen, onNavigate }) => {
     <aside className={`admin-sidebar ${isOpen ? 'open' : ''}`}>
       <div className="sidebar-brand">
         <FiFeather className="brand-icon" />
-        <span className="brand-name">QuoteVerse CMS</span>
+        <span className="brand-name">Soulful Scroll CMS</span>
       </div>
 
       <nav className="sidebar-nav">
@@ -17,7 +17,7 @@ const Sidebar = ({ isOpen, onNavigate }) => {
           <FiGrid className="nav-icon" />
           <span>Dashboard</span>
         </NavLink>
-        
+
         <NavLink to="/admin/add-quote" onClick={onNavigate} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
           <FiPlusCircle className="nav-icon" />
           <span>Add Quote</span>
@@ -37,10 +37,20 @@ const Sidebar = ({ isOpen, onNavigate }) => {
           <FiSettings className="nav-icon" />
           <span>Settings</span>
         </NavLink>
+
+        <NavLink to="/admin/profile" onClick={onNavigate} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
+          <FiUser className="nav-icon" />
+          <span>Profile</span>
+        </NavLink>
+
+        <NavLink to="/admin/search" onClick={onNavigate} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
+          <FiSearch className="nav-icon" />
+          <span>Search</span>
+        </NavLink>
       </nav>
 
       <div className="sidebar-footer">
-        <button type="button" className="logout-btn" onClick={ logout }>
+        <button type="button" className="logout-btn" onClick={logout}>
           <FiLogOut className="nav-icon" />
           <span>Logout</span>
         </button>

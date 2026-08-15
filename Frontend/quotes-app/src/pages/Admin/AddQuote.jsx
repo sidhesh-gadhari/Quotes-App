@@ -3,16 +3,17 @@ import { useNavigate } from 'react-router-dom';
 import PageHeader from '../../components/Admin/PageHeader';
 import GlassCard from '../../components/Admin/GlassCard';
 import SectionTitle from '../../components/Admin/SectionTitle';
-import { 
-  FiType, 
-  FiImage, 
-  FiVideo, 
-  FiInfo, 
-  FiEye, 
-  FiSliders, 
-  FiUploadCloud, 
-  FiCpu 
+import {
+  FiType,
+  FiImage,
+  FiVideo,
+  FiInfo,
+  FiEye,
+  FiSliders,
+  FiUploadCloud,
+  FiCpu
 } from 'react-icons/fi';
+import toast from 'react-hot-toast';
 import '../../styles/admin/addQuote.css';
 import { useQuotes } from '../../context/QuotesContext';
 import api from '../../api/axios';
@@ -23,7 +24,7 @@ const AddQuote = () => {
   const [category, setCategory] = useState('Inspirational');
   const [quoteText, setQuoteText] = useState('');
   const [author, setAuthor] = useState('');
-  
+
   // Visibility States
   const [status, setStatus] = useState('Draft');
   const [visibility, setVisibility] = useState('Public');
@@ -32,13 +33,14 @@ const AddQuote = () => {
   const [selectedFile, setSelectedFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState('');
   const [isUploading, setIsUploading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [maxImageSizeLimit, setMaxImageSizeLimit] = useState(5);
   const [maxVideoSizeLimit, setMaxVideoSizeLimit] = useState(25);
   const [allowedFormatsLimit, setAllowedFormatsLimit] = useState(['JPEG', 'PNG', 'MP4']);
   const fileInputRef = useRef(null);
   const navigate = useNavigate();
   const { addQuote } = useQuotes();
- 
+
   useEffect(() => {
     async function loadSettings() {
       try {
@@ -72,29 +74,31 @@ const AddQuote = () => {
   };
 
   const categories = [
-    'Inspirational', 'Motivational', 'Love', 'Romantic', 
+    'Inspirational', 'Motivational', 'Love', 'Romantic',
     'Sad', 'Life', 'Success', 'Friendship', 'Funny'
   ];
 
   const saveQuote = async (nextStatus = status) => {
+    if (isSubmitting) return;
     if (contentType === 'text' && !quoteText.trim()) return;
     if (contentType !== 'text' && !selectedFile) {
-      alert(`Please select a ${contentType} file to upload.`);
+      toast.error(`Please select a ${contentType} file to upload.`);
       return;
     }
 
     let mediaAssetData = { url: null, publicId: null, format: null, sizeInBytes: null };
 
-    if (contentType !== 'text' && selectedFile) {
-      const isVideo = contentType === 'video';
-      const sizeLimitMB = isVideo ? maxVideoSizeLimit : maxImageSizeLimit;
-      const sizeLimitBytes = sizeLimitMB * 1024 * 1024;
-      if (selectedFile.size > sizeLimitBytes) {
-        alert(`The selected ${contentType} file is too large! Maximum allowed size is ${sizeLimitMB}MB (configured in Settings).`);
-        return;
-      }
+    try {
+      setIsSubmitting(true);
+      if (contentType !== 'text' && selectedFile) {
+        const isVideo = contentType === 'video';
+        const sizeLimitMB = isVideo ? maxVideoSizeLimit : maxImageSizeLimit;
+        const sizeLimitBytes = sizeLimitMB * 1024 * 1024;
+        if (selectedFile.size > sizeLimitBytes) {
+          toast.error(`The selected ${contentType} file is too large! Maximum allowed size is ${sizeLimitMB}MB (configured in Settings).`);
+          return;
+        }
 
-      try {
         setIsUploading(true);
         const formData = new FormData();
         formData.append('file', selectedFile);
@@ -108,20 +112,14 @@ const AddQuote = () => {
         if (response.data?.data?.url) {
           mediaAssetData = {
             url: response.data.data.url,
-            format: response.data.data.mimetype,
-            sizeInBytes: response.data.data.size
+            publicId: response.data.data.publicId || null,
+            format: response.data.data.format || response.data.data.mimetype || null,
+            sizeInBytes: response.data.data.size || null
           };
         }
-      } catch (error) {
-        console.error('File upload failed:', error);
-        alert('Failed to upload media file. Please try again.');
-        return;
-      } finally {
         setIsUploading(false);
       }
-    }
 
-    try {
       await addQuote({
         title: quoteText.trim() || assetName || `Untitled ${contentType} quote`,
         author: author.trim() || 'Unknown',
@@ -132,25 +130,30 @@ const AddQuote = () => {
         type: `${contentType[0].toUpperCase()}${contentType.slice(1)}`,
         mediaAsset: mediaAssetData
       });
+      toast.success(nextStatus === 'Published' ? 'Quote published successfully!' : 'Quote saved as draft!');
       navigate('/admin/manage-quotes');
     } catch (error) {
-      alert(error?.message || 'Failed to save quote.');
+      console.error('File upload or save failed:', error);
+      setIsUploading(false);
+      toast.error(error?.message || 'Failed to save quote.');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   return (
     <div className="add-quote-view">
       {/* Dynamic Header Component */}
-      <PageHeader 
-        title="Add New Quote" 
+      <PageHeader
+        title="Add New Quote"
         subtitle="Create and publish quotes, images or videos."
         actions={
           <>
-            <button type="button" className="action-btn" style={{ width: 'auto', padding: '0 1rem', fontSize: '0.8125rem' }} onClick={() => saveQuote('Draft')} disabled={isUploading}>
+            <button type="button" className="action-btn" style={{ width: 'auto', padding: '0 1rem', fontSize: '0.8125rem' }} onClick={() => saveQuote('Draft')} disabled={isUploading || isSubmitting}>
               Save Draft
             </button>
-            <button type="button" className="db-primary-btn" onClick={() => saveQuote('Published')} disabled={(contentType === 'text' && !quoteText.trim()) || isUploading}>
-              {isUploading ? "Uploading..." : "Publish Content"}
+            <button type="button" className="db-primary-btn" onClick={() => saveQuote('Published')} disabled={(contentType === 'text' && !quoteText.trim()) || isUploading || isSubmitting}>
+              {isUploading ? "Uploading..." : isSubmitting ? "Publishing..." : "Publish Content"}
             </button>
           </>
         }
@@ -159,35 +162,35 @@ const AddQuote = () => {
       <div className="editor-grid-layout">
         {/* LEFT WORKSPACE PANEL */}
         <div className="editor-workspace">
-          
+
           {/* SECTION 1: Type Selection */}
           <GlassCard style={{ marginBottom: 'var(--space-md)' }}>
-            <SectionTitle 
-              icon={<FiCpu />} 
-              title="Content Type" 
-              description="Choose the content type." 
+            <SectionTitle
+              icon={<FiCpu />}
+              title="Content Type"
+              description="Choose the content type."
             />
             <div className="type-selection-row">
-              <button 
-                type="button" 
+              <button
+                type="button"
                 className={`type-select-card ${contentType === 'text' ? 'active' : ''}`}
                 onClick={() => handleContentTypeChange('text')}
               >
                 <FiType className="type-icon" />
                 <h4>Text Quote</h4>
               </button>
- 
-              <button 
-                type="button" 
+
+              <button
+                type="button"
                 className={`type-select-card ${contentType === 'image' ? 'active' : ''}`}
                 onClick={() => handleContentTypeChange('image')}
               >
                 <FiImage className="type-icon" />
                 <h4>Image Quote</h4>
               </button>
- 
-              <button 
-                type="button" 
+
+              <button
+                type="button"
                 className={`type-select-card ${contentType === 'video' ? 'active' : ''}`}
                 onClick={() => handleContentTypeChange('video')}
               >
@@ -199,15 +202,15 @@ const AddQuote = () => {
 
           {/* SECTION 2: Operational Data Inputs */}
           <GlassCard style={{ marginBottom: 'var(--space-md)' }}>
-            <SectionTitle 
-              icon={<FiInfo />} 
-              title="Quote Information" 
-              description="Provide quote details." 
+            <SectionTitle
+              icon={<FiInfo />}
+              title="Quote Information"
+              description="Provide quote details."
             />
-            
+
             <div className="form-group-element">
               <label htmlFor="quote-category">Category</label>
-              <select 
+              <select
                 id="quote-category"
                 className="form-input-control"
                 value={category}
@@ -224,10 +227,10 @@ const AddQuote = () => {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginTop: '16px' }}>
                 <div className="form-group-element">
                   <label htmlFor="quote-body">Quote Text</label>
-                  <textarea 
-                    id="quote-body" 
-                    className="form-input-control" 
-                    rows="4" 
+                  <textarea
+                    id="quote-body"
+                    className="form-input-control"
+                    rows="4"
                     placeholder="Enter the core quote statement here..."
                     value={quoteText}
                     onChange={(e) => setQuoteText(e.target.value)}
@@ -235,10 +238,10 @@ const AddQuote = () => {
                 </div>
                 <div className="form-group-element">
                   <label htmlFor="quote-author">Author Name</label>
-                  <input 
+                  <input
                     id="quote-author"
-                    type="text" 
-                    className="form-input-control" 
+                    type="text"
+                    className="form-input-control"
                     placeholder="e.g. Albert Einstein"
                     value={author}
                     onChange={(e) => setAuthor(e.target.value)}
@@ -251,10 +254,10 @@ const AddQuote = () => {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginTop: '16px', marginBottom: '16px' }}>
                 <div className="form-group-element">
                   <label htmlFor="quote-title">Title / Caption</label>
-                  <input 
+                  <input
                     id="quote-title"
-                    type="text" 
-                    className="form-input-control" 
+                    type="text"
+                    className="form-input-control"
                     placeholder={`e.g. My ${contentType} quote caption`}
                     value={quoteText}
                     onChange={(e) => setQuoteText(e.target.value)}
@@ -262,10 +265,10 @@ const AddQuote = () => {
                 </div>
                 <div className="form-group-element">
                   <label htmlFor="quote-author">Author Name</label>
-                  <input 
+                  <input
                     id="quote-author"
-                    type="text" 
-                    className="form-input-control" 
+                    type="text"
+                    className="form-input-control"
                     placeholder="e.g. Unknown"
                     value={author}
                     onChange={(e) => setAuthor(e.target.value)}
@@ -278,7 +281,7 @@ const AddQuote = () => {
               <button type="button" className="upload-placeholder-box" onClick={() => fileInputRef.current?.click()}>
                 <FiUploadCloud className="upload-box-icon" />
                 <h5>Drop your artwork image here</h5>
-                <p>{assetName || 'Supports PNG, JPEG up to 10MB'}</p>
+                <p>{assetName || 'Supports PNG, JPEG up to 15MB'}</p>
               </button>
             )}
 
@@ -286,33 +289,33 @@ const AddQuote = () => {
               <button type="button" className="upload-placeholder-box video-variant" onClick={() => fileInputRef.current?.click()}>
                 <FiUploadCloud className="upload-box-icon" />
                 <h5>Upload high-fidelity video file</h5>
-                <p>{assetName || 'Supports MP4, WebM up to 50MB'}</p>
+                <p>{assetName || 'Supports MP4, WebM up to 40MB'}</p>
               </button>
             )}
           </GlassCard>
 
           {/* SECTION 3: Content Parameters Configuration */}
           <GlassCard>
-            <SectionTitle 
-              icon={<FiSliders />} 
-              title="Visibility Options" 
-              description="Configure visibility." 
+            <SectionTitle
+              icon={<FiSliders />}
+              title="Visibility Options"
+              description="Configure visibility."
             />
-            
+
             <div className="options-control-row">
               <div className="form-group-element">
                 <label>Status</label>
                 <div className="segmented-switch">
-                  <button 
-                    type="button" 
-                    className={status === 'Draft' ? 'active' : ''} 
+                  <button
+                    type="button"
+                    className={status === 'Draft' ? 'active' : ''}
                     onClick={() => setStatus('Draft')}
                   >
                     Draft
                   </button>
-                  <button 
-                    type="button" 
-                    className={status === 'Published' ? 'active' : ''} 
+                  <button
+                    type="button"
+                    className={status === 'Published' ? 'active' : ''}
                     onClick={() => setStatus('Published')}
                   >
                     Published
@@ -323,16 +326,16 @@ const AddQuote = () => {
               <div className="form-group-element">
                 <label>Visibility</label>
                 <div className="segmented-switch">
-                  <button 
-                    type="button" 
-                    className={visibility === 'Public' ? 'active' : ''} 
+                  <button
+                    type="button"
+                    className={visibility === 'Public' ? 'active' : ''}
                     onClick={() => setVisibility('Public')}
                   >
                     Public
                   </button>
-                  <button 
-                    type="button" 
-                    className={visibility === 'Private' ? 'active' : ''} 
+                  <button
+                    type="button"
+                    className={visibility === 'Private' ? 'active' : ''}
                     onClick={() => setVisibility('Private')}
                   >
                     Private
@@ -342,11 +345,11 @@ const AddQuote = () => {
             </div>
 
             <div className="checkbox-wrapper-row">
-              <input 
+              <input
                 id="feat-chk"
-                type="checkbox" 
-                checked={isFeatured} 
-                onChange={(e) => setIsFeatured(e.target.checked)} 
+                type="checkbox"
+                checked={isFeatured}
+                onChange={(e) => setIsFeatured(e.target.checked)}
               />
               <label htmlFor="feat-chk">Feature this quote</label>
             </div>
@@ -354,18 +357,18 @@ const AddQuote = () => {
 
         </div>
 
-        <input 
-          ref={fileInputRef} 
-          className="sr-only" 
-          type="file" 
-          accept={contentType === 'video' ? 'video/mp4,video/webm' : 'image/png,image/jpeg'} 
+        <input
+          ref={fileInputRef}
+          className="sr-only"
+          type="file"
+          accept={contentType === 'video' ? 'video/mp4,video/webm' : 'image/png,image/jpeg'}
           onChange={(event) => {
             const file = event.target.files?.[0];
             if (file) {
               const ext = file.name.split('.').pop().toUpperCase();
               const isAllowed = allowedFormatsLimit.some(fmt => fmt.replace('.', '').toUpperCase() === ext);
               if (!isAllowed) {
-                alert(`File format .${ext} is not allowed based on Settings upload preferences (Allowed: ${allowedFormatsLimit.join(', ')}).`);
+                toast.error(`File format .${ext} is not allowed based on Settings upload preferences (Allowed: ${allowedFormatsLimit.join(', ')}).`);
                 event.target.value = '';
                 return;
               }
@@ -373,20 +376,20 @@ const AddQuote = () => {
               setSelectedFile(file);
               setPreviewUrl(URL.createObjectURL(file));
             }
-          }} 
+          }}
         />
 
         {/* RIGHT LIVE PREVIEW PANEL */}
         <div className="editor-preview-sticky">
-          <SectionTitle 
-            icon={<FiEye />} 
-            title="Live Preview" 
-            description="Live preview." 
+          <SectionTitle
+            icon={<FiEye />}
+            title="Live Preview"
+            description="Live preview."
           />
-          
+
           <GlassCard className="live-preview-canvas">
             <span className="preview-badge-category">{category}</span>
-            
+
             <div className="preview-display-engine">
               {contentType === 'text' && (
                 <div className="text-preview-layout">
@@ -402,8 +405,8 @@ const AddQuote = () => {
               {contentType === 'image' && (
                 <div className="preview-asset-mockup overflow-hidden" style={{ height: '100%' }}>
                   {previewUrl ? (
-                    <img 
-                      src={previewUrl} 
+                    <img
+                      src={previewUrl}
                       alt="Live preview"
                       className="preview-image-node"
                       style={{ width: '100%', height: '100%', objectFit: 'cover' }}
@@ -420,8 +423,8 @@ const AddQuote = () => {
               {contentType === 'video' && (
                 <div className="preview-asset-mockup video-tint overflow-hidden" style={{ height: '100%' }}>
                   {previewUrl ? (
-                    <video 
-                      src={previewUrl} 
+                    <video
+                      src={previewUrl}
                       controls
                       style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                     />
@@ -434,7 +437,7 @@ const AddQuote = () => {
                 </div>
               )}
             </div>
-            
+
             <div className="preview-footer-metadata">
               <span>Status: <strong>{status}</strong></span>
               <span>Access: <strong>{visibility}</strong></span>

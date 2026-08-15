@@ -4,7 +4,8 @@ import { BiShow, BiHide } from 'react-icons/bi';
 import { FcGoogle } from 'react-icons/fc'
 import './Auth.css'
 import { Link, useNavigate } from 'react-router-dom'
-import { useAuth } from '../../context/AuthContext'; // <-- INTEGRATE CONTEXT
+import { useAuth } from '../../context/AuthContext';
+import { toast } from 'react-hot-toast'; // <-- INTEGRATE CONTEXT
 
 function Signup() {
     const [name, setName] = useState("");
@@ -36,19 +37,20 @@ function Signup() {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (isSubmitting) return;
         if (!name || !email || !password || !confirmPassword) {
-            alert("Please fill in all fields");  
+            toast.error("Please fill in all fields");  
             return;
         }
         if (password !== confirmPassword) {
-            alert("Passwords do not match");
+            toast.error("Passwords do not match");
             return;  
         }
 
         // Catch basic client rules before running network transport loops
         const checksPassed = passwordChecks.every(check => check.passed);
         if (!checksPassed) {
-            alert("Password does not meet validation complexity parameters.");
+            toast.error("Password does not meet validation complexity parameters.");
             return;
         }
 
@@ -57,11 +59,11 @@ function Signup() {
             const response = await signup({ name, email, password, role });
             
             // Backend architecture logic flow requirement: Signup finishes -> Alert User -> Send to Login
-            alert(response?.message || "User account registered successfully.");
+            toast.success(response?.message || "User account registered successfully.");
             navigate('/login');
         } catch (error) {
             // Capture database structural rejection error arrays cleanly (duplicate emails, invalid syntax)
-            alert(error?.message || "Registration failed due to server rejection.");
+            toast.error(error?.message || "Registration failed due to server rejection.");
         } finally {
             setIsSubmitting(false);
         }
@@ -81,6 +83,7 @@ function Signup() {
                             type="button" 
                             className={`role-switch-btn ${role === 'Viewer' ? 'active' : ''}`}
                             onClick={() => setRole('Viewer')}
+                            disabled={isSubmitting}
                         >
                             User
                         </button>
@@ -88,6 +91,7 @@ function Signup() {
                             type="button" 
                             className={`role-switch-btn ${role === 'Admin' ? 'active' : ''}`}
                             onClick={() => setRole('Admin')}
+                            disabled={isSubmitting}
                         >
                             Admin
                         </button>
@@ -186,7 +190,7 @@ function Signup() {
                         <button 
                             type="button" 
                             className="auth-button secondary" 
-                            onClick={startGoogleLogin} // <-- BOTH FLOWS SHARE GOOGLE INITIALIZATION
+                            onClick={() => startGoogleLogin(role, 'signup')}
                             disabled={isSubmitting}
                         >
                             <FcGoogle className="social-icon" />

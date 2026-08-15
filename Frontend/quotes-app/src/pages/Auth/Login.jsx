@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { FiMail, FiLock } from 'react-icons/fi';
 import { BiShow, BiHide } from 'react-icons/bi';
 import { FcGoogle } from 'react-icons/fc'
 import './Auth.css'
-import { Link, useNavigate } from 'react-router-dom'
-import { useAuth } from '../../context/AuthContext'; // <-- INTEGRATE CONTEXT
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useAuth } from '../../context/AuthContext';
+import { toast } from 'react-hot-toast'; // <-- INTEGRATE CONTEXT
 
 function Login() {
     const [email, setEmail] = useState("");
@@ -13,27 +14,52 @@ function Login() {
     const [showPass, setShowPass] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false); // <-- TRACK FORM LOADER LOCALLY
     const navigate = useNavigate();
-    const { login, startGoogleLogin } = useAuth(); // <-- ACCESS AUTH LIFECYCLES
+    const { login, logout, startGoogleLogin } = useAuth(); // <-- ACCESS AUTH LIFECYCLES
+    const [searchParams, setSearchParams] = useSearchParams();
+
+    useEffect(() => {
+        const error = searchParams.get('error');
+        if (error === 'viewer_mismatch') {
+            toast.error("This account does not have administrator privileges. Please switch to the User tab to log in.");
+            setSearchParams({}, { replace: true });
+        } else if (error === 'admin_mismatch') {
+            toast.error("This account has administrator privileges. Please switch to the Admin tab to log in.");
+            setSearchParams({}, { replace: true });
+        } else if (error === 'account_not_found') {
+            toast.error("Account does not exist. Please register first.");
+            setSearchParams({}, { replace: true });
+        } else if (error === 'email_exists') {
+            toast.error("An account with this email address already exists. Please login instead.");
+            setSearchParams({}, { replace: true });
+        } else if (error === 'local_account') {
+            toast.error("This email is registered with a password. Please use local login.");
+            setSearchParams({}, { replace: true });
+        } else if (error === 'google_failed') {
+            toast.error("Google authentication failed. Please try again.");
+            setSearchParams({}, { replace: true });
+        }
+    }, [searchParams, setSearchParams]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (isSubmitting) return;
         if (!email || !password) {
-            alert("Please fill in all fields");  
+            toast.error("Please fill in all fields");  
             return;
         }
 
         try {
             setIsSubmitting(true);
             // Execute the two-step verification sequence hidden within context (login -> restoreSession)
-            const result = await login({ email, password });
+            const result = await login({ email, password, role });
             const loggedInRole = result?.user?.role;
 
             if (role === 'Admin' && loggedInRole === 'Viewer') {
-                alert("This account does not have administrator privileges. Redirecting to Normal User feed.");
-                navigate('/quotes');
+                await logout();
+                toast.error("This account does not have administrator privileges. Please switch to the User tab to log in.");
             } else if (role === 'Viewer' && loggedInRole !== 'Viewer') {
-                alert("Administrator account detected. Accessing Admin Dashboard.");
-                navigate('/admin');
+                await logout();
+                toast.error("This account has administrator privileges. Please switch to the Admin tab to log in.");
             } else if (loggedInRole === 'Viewer') {
                 navigate('/quotes');
             } else {
@@ -41,7 +67,7 @@ function Login() {
             }
         } catch (error) {
             // Renders backend structural ApiResponse error messages precisely
-            alert(error?.message || "Authentication failed. Please check your credentials.");
+            toast.error(error?.message || "Authentication failed. Please check your credentials.");
         } finally {
             setIsSubmitting(false);
         }
@@ -61,6 +87,7 @@ function Login() {
                             type="button" 
                             className={`role-switch-btn ${role === 'Viewer' ? 'active' : ''}`}
                             onClick={() => setRole('Viewer')}
+                            disabled={isSubmitting}
                         >
                             User
                         </button>
@@ -68,6 +95,7 @@ function Login() {
                             type="button" 
                             className={`role-switch-btn ${role === 'Admin' ? 'active' : ''}`}
                             onClick={() => setRole('Admin')}
+                            disabled={isSubmitting}
                         >
                             Admin
                         </button>
@@ -123,14 +151,14 @@ function Login() {
                         <button 
                             type="button" 
                             className="auth-button secondary" 
-                            onClick={startGoogleLogin} // <-- DELEGATES BROWSER LOCATION LIFECYCLE DIRECTLY
+                            onClick={() => startGoogleLogin(role, 'login')}
                             disabled={isSubmitting}
                         >
                             <FcGoogle className="social-icon" />
                             <span>Google Login</span>
                         </button>
                     </form>
-                    <p className="auth-footer">Don't have an account? <Link to="/">Signup</Link></p>
+                    <p className="auth-footer">Don't have an account? <Link to="/register">Signup</Link></p>
                 </div>
             </section>
         </main>

@@ -516,3 +516,55 @@
   font-size: 0.65rem;
   color: var(--text-muted);
 }
+
+/* ===== Light Theme Overrides ===== */
+[data-theme="light"] .messages-sidebar {
+  background: rgba(15, 23, 42, 0.02);
+}
+
+[data-theme="light"] .conversation-item {
+  background: rgba(15, 23, 42, 0.02);
+}
+
+[data-theme="light"] .conversation-item:hover,
+[data-theme="light"] .conversation-item.active {
+  background: rgba(15, 23, 42, 0.05);
+}
+
+[data-theme="light"] .messages-chat-area {
+  background: rgba(15, 23, 42, 0.01);
+}
+
+[data-theme="light"] .message-input-bar {
+  background: rgba(15, 23, 42, 0.03);
+}
+
+[data-theme="light"] .message-bubble.sent {
+  background: rgba(15, 23, 42, 0.04);
+}
+
+[data-theme="light"] .message-bubble.received {
+  background: rgba(15, 23, 42, 0.06);
+}
+
+[data-theme="light"] .shared-quote-card-in-message {
+  background: rgba(15, 23, 42, 0.03);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="light"] .shared-quote-card-in-message:hover {
+  background: rgba(15, 23, 42, 0.05);
+}
+
+[data-theme="light"] .message-input-area {
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(15, 23, 42, 0.12);
+}
+
+[data-theme="light"] .messages-empty-icon-divider {
+  color: rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="light"] .chat-empty-placeholder {
+  background: rgba(15, 23, 42, 0.75);
+}

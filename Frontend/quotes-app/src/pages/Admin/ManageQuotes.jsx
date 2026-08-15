@@ -10,6 +10,7 @@ import ReelsViewer from '../../components/Shared/ReelsViewer';
 import api from '../../api/axios';
 import '../../styles/admin/manageQuotes.css';
 import { useQuotes } from '../../context/QuotesContext';
+import { toast } from 'react-hot-toast';
 
 const ManageQuotes = () => {
   const [viewMode, setViewMode] = useState('grid');
@@ -20,6 +21,7 @@ const ManageQuotes = () => {
 
   const [cardsPerPageLimit, setCardsPerPageLimit] = useState(12);
   const [currentPage, setCurrentPage] = useState(1);
+  const [deletingId, setDeletingId] = useState(null);
 
   useEffect(() => {
     async function loadSettings() {
@@ -60,7 +62,69 @@ const ManageQuotes = () => {
   }, [filteredQuotes, currentPage, cardsPerPageLimit]);
 
   const handleDelete = (id) => {
-    if (window.confirm('Delete this quote? This cannot be undone.')) deleteQuote(id);
+    if (deletingId) return;
+
+    toast((t) => (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        <p style={{ margin: 0, fontSize: '0.85rem', fontWeight: 500, color: '#fff' }}>
+          Delete this quote? This cannot be undone.
+        </p>
+        <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+          <button
+            onClick={() => toast.dismiss(t.id)}
+            style={{
+              background: 'rgba(255, 255, 255, 0.05)',
+              border: '1px solid rgba(255, 255, 255, 0.1)',
+              color: 'var(--text-secondary)',
+              padding: '4px 10px',
+              borderRadius: '4px',
+              fontSize: '0.75rem',
+              cursor: 'pointer'
+            }}
+          >
+            Cancel
+          </button>
+          <button
+            onClick={async () => {
+              toast.dismiss(t.id);
+              try {
+                setDeletingId(id);
+                await deleteQuote(id);
+                toast.success('Quote deleted successfully!');
+              } catch (error) {
+                console.error('Failed to delete quote:', error);
+                toast.error('Failed to delete quote.');
+              } finally {
+                setDeletingId(null);
+              }
+            }}
+            style={{
+              background: '#ef4444',
+              border: 'none',
+              color: '#fff',
+              padding: '4px 10px',
+              borderRadius: '4px',
+              fontSize: '0.75rem',
+              cursor: 'pointer',
+              fontWeight: 600
+            }}
+          >
+            Delete
+          </button>
+        </div>
+      </div>
+    ), {
+      duration: 8000,
+      position: 'top-center',
+      style: {
+        background: '#1f2937',
+        border: '1px solid rgba(255, 255, 255, 0.08)',
+        padding: '12px 16px',
+        color: '#fff',
+        borderRadius: '8px',
+        boxShadow: '0 10px 25px rgba(0, 0, 0, 0.3)'
+      }
+    });
   };
 
   return (

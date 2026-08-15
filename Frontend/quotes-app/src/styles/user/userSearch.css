@@ -416,3 +416,42 @@
   letter-spacing: 0.5px;
   display: inline-block;
 }
+
+/* ===== Light Theme Overrides ===== */
+[data-theme="light"] .search-user-card {
+  background: rgba(15, 23, 42, 0.03);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="light"] .search-user-card:hover {
+  background: rgba(15, 23, 42, 0.05);
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+[data-theme="light"] .search-user-avatar {
+  border: 2px solid rgba(15, 23, 42, 0.1);
+}
+
+[data-theme="light"] .search-user-action-btn {
+  background: rgba(15, 23, 42, 0.05) !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+}
+
+[data-theme="light"] .search-category-chip {
+  background: rgba(15, 23, 42, 0.04);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="light"] .search-category-chip:hover,
+[data-theme="light"] .search-category-chip.active {
+  background: rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="light"] .search-result-quote-card {
+  background: rgba(15, 23, 42, 0.03);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="light"] .search-result-quote-card:hover {
+  background: rgba(15, 23, 42, 0.05);
+}

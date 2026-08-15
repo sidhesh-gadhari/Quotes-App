@@ -148,7 +148,7 @@ const Dashboard = () => {
                         {upload.createdAt ? new Date(upload.createdAt).toLocaleDateString() : 'Just now'}
                       </span>
                       <span style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                        <FiEye /> {upload.views || 0}
+                        <FiEye /> {Math.max(upload.views || 0, upload.likes?.length || 0, upload.saves || 0)}
                       </span>
                     </div>
                   </div>

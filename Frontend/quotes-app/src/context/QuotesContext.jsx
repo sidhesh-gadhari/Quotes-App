@@ -1,4 +1,5 @@
 import { createContext, useContext, useMemo, useState, useEffect, useCallback } from 'react';
+import { io } from 'socket.io-client';
 import api from '../api/axios';
 import { useAuth } from './AuthContext';
 
@@ -7,10 +8,10 @@ const QuotesContext = createContext(null);
 export function QuotesProvider({ children }) {
   const [quotes, setQuotes] = useState([]);
   const [loading, setLoading] = useState(false);
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
 
   const fetchQuotes = useCallback(async () => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated || !user?.isVerified) return;
     try {
       setLoading(true);
       const response = await api.get('/quotes');
@@ -20,7 +21,7 @@ export function QuotesProvider({ children }) {
     } finally {
       setLoading(false);
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, user?.isVerified]);
 
   useEffect(() => {
     fetchQuotes();
@@ -32,7 +33,11 @@ export function QuotesProvider({ children }) {
       const newQuote = response.data?.data;
       if (newQuote) {
         const formattedQuote = { ...newQuote, id: newQuote._id };
-        setQuotes((current) => [formattedQuote, ...current]);
+        setQuotes((current) => {
+          const exists = current.some((q) => (q.id || q._id) === formattedQuote.id);
+          if (exists) return current;
+          return [formattedQuote, ...current];
+        });
         return formattedQuote;
       }
     } catch (error) {
@@ -100,6 +105,59 @@ export function QuotesProvider({ children }) {
       current.map((q) => ((q.id || q._id) === id ? { ...q, views: (q.views || 0) + 1 } : q))
     );
   }, []);
+
+  // Listen for real-time socket events
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3000';
+    const socketUrl = backendUrl.replace('/api/v1', '');
+    const socket = io(socketUrl);
+
+    socket.on('quote_liked', (data) => {
+      const { quoteId, likes, views } = data;
+      setQuotes((current) =>
+        current.map((q) =>
+          (q.id || q._id) === quoteId
+            ? { ...q, likes, views: Math.max(views || 0, likes?.length || 0) }
+            : q
+        )
+      );
+    });
+
+    socket.on('quote_viewed', (data) => {
+      const { quoteId, views } = data;
+      setQuotes((current) =>
+        current.map((q) =>
+          (q.id || q._id) === quoteId ? { ...q, views } : q
+        )
+      );
+    });
+
+    socket.on('quote_created', (newQuote) => {
+      setQuotes((current) => {
+        const exists = current.some(q => (q.id || q._id) === (newQuote.id || newQuote._id));
+        if (exists) return current;
+        const formatted = { ...newQuote, id: newQuote._id };
+        return [formatted, ...current];
+      });
+    });
+
+    socket.on('quote_updated', (updatedQuote) => {
+      const formatted = { ...updatedQuote, id: updatedQuote._id };
+      setQuotes((current) =>
+        current.map((q) => ((q.id || q._id) === formatted.id ? formatted : q))
+      );
+    });
+
+    socket.on('quote_deleted', (quoteId) => {
+      setQuotes((current) => current.filter((q) => (q.id || q._id) !== quoteId));
+    });
+
+    return () => {
+      socket.disconnect();
+    };
+  }, [isAuthenticated]);
 
   const mappedQuotes = useMemo(() => {
     return quotes.map((q) => ({ ...q, id: q.id || q._id }));

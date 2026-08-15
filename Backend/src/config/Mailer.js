@@ -14,13 +14,13 @@ const transporter = nodemailer.createTransport({
 });
 
 export const sendVerificationEmail = async (email, code) => {
+    console.log(`\n======================================================`);
+    console.log(`[SMTP Mailer Code]: Send verification email to: ${email}`);
+    console.log(`Code: ${code}`);
+    console.log(`======================================================\n`);
+
     // Fallback: If no SMTP credentials are configured, log to console and run via Ethereal test server
     if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
-        console.log(`\n======================================================`);
-        console.log(`[SMTP Mailer Mimic]: No SMTP credentials configured.`);
-        console.log(`Send verification email to: ${email}`);
-        console.log(`Code: ${code}`);
-        console.log(`======================================================\n`);
 
         try {
             const testAccount = await nodemailer.createTestAccount();
@@ -34,14 +34,14 @@ export const sendVerificationEmail = async (email, code) => {
                 }
             });
             const info = await etherealTransporter.sendMail({
-                from: '"QuoteVerse" <noreply@quoteverse.io>',
+                from: '"Soulful Scroll" <noreply@soulfulscroll.io>',
                 to: email,
-                subject: 'Verify your QuoteVerse Account',
-                text: `Welcome to QuoteVerse! Your account verification code is: ${code}`,
+                subject: 'Verify your Soulful Scroll Account',
+                text: `Welcome to Soulful Scroll! Your account verification code is: ${code}`,
                 html: `
                     <div style="font-family: sans-serif; max-width: 500px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 8px;">
-                        <h2 style="color: #6366f1;">Verify your QuoteVerse Account</h2>
-                        <p>Welcome to QuoteVerse! Use the verification code below to verify your email address:</p>
+                        <h2 style="color: #6366f1;">Verify your Soulful Scroll Account</h2>
+                        <p>Welcome to Soulful Scroll! Use the verification code below to verify your email address:</p>
                         <div style="font-size: 24px; font-weight: bold; background-color: #f3f4f6; padding: 12px; border-radius: 6px; text-align: center; letter-spacing: 4px; color: #1e1b4b; margin: 20px 0;">
                             ${code}
                         </div>
@@ -59,14 +59,14 @@ export const sendVerificationEmail = async (email, code) => {
 
     try {
         const info = await transporter.sendMail({
-            from: `"QuoteVerse" <${process.env.SMTP_USER}>`,
+            from: `"Soulful Scroll" <${process.env.SMTP_USER}>`,
             to: email,
-            subject: 'Verify your QuoteVerse Account',
-            text: `Welcome to QuoteVerse! Your account verification code is: ${code}`,
+            subject: 'Verify your Soulful Scroll Account',
+            text: `Welcome to Soulful Scroll! Your account verification code is: ${code}`,
             html: `
                 <div style="font-family: sans-serif; max-width: 500px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 8px;">
-                    <h2 style="color: #6366f1;">Verify your QuoteVerse Account</h2>
-                    <p>Welcome to QuoteVerse! Use the verification code below to verify your email address:</p>
+                    <h2 style="color: #6366f1;">Verify your Soulful Scroll Account</h2>
+                    <p>Welcome to Soulful Scroll! Use the verification code below to verify your email address:</p>
                     <div style="font-size: 24px; font-weight: bold; background-color: #f3f4f6; padding: 12px; border-radius: 6px; text-align: center; letter-spacing: 4px; color: #1e1b4b; margin: 20px 0;">
                         ${code}
                     </div>

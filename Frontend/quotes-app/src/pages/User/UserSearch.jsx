@@ -89,7 +89,7 @@ const UserSearch = () => {
                       <span className="user-card-name">{user.name}</span>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                         <span className="user-card-role admin-tag">{user.role}</span>
-                        {currentUser?.following?.includes(user._id) && (
+                        {currentUser?.following?.some(f => (f._id || f) === user._id) && (
                           <span className="user-card-following-badge">Following</span>
                         )}
                       </div>
@@ -121,7 +121,7 @@ const UserSearch = () => {
                       <span className="user-card-name">{user.name}</span>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                         <span className="user-card-role friend-tag">Member</span>
-                        {currentUser?.following?.includes(user._id) && (
+                        {currentUser?.following?.some(f => (f._id || f) === user._id) && (
                           <span className="user-card-following-badge">Following</span>
                         )}
                       </div>

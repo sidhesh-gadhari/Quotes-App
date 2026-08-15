@@ -18,7 +18,7 @@ const SharedQuoteView = () => {
         setLoading(true);
         const response = await api.get(`/quotes/share/${id}`);
         setQuote(response.data?.data || null);
-        
+
         // Also trigger view count increment if not already viewed in this browser session
         try {
           const viewed = JSON.parse(localStorage.getItem('user_viewed_quotes') || '[]');
@@ -93,7 +93,7 @@ const SharedQuoteView = () => {
   const isImage = quote.type === 'Image';
   const isVideo = quote.type === 'Video';
   const hasMedia = quote.mediaAsset?.url;
-  const creatorName = quote.createdBy?.name || 'QuoteVerse Creator';
+  const creatorName = quote.createdBy?.name || 'Soulful Scroll Creator';
   const creatorInitial = creatorName.charAt(0).toUpperCase();
 
   // Dynamic background gradients for text quotes
@@ -110,7 +110,7 @@ const SharedQuoteView = () => {
       <header className="shared-header">
         <div className="shared-brand" onClick={() => navigate('/login')}>
           <FiCompass className="shared-brand-logo" />
-          <span>QuoteVerse</span>
+          <span>Soulful Scroll</span>
         </div>
         <button type="button" className="shared-login-link-btn" onClick={() => navigate('/login')}>
           Sign In
@@ -148,7 +148,7 @@ const SharedQuoteView = () => {
                   <span className="shared-category">{quote.category}</span>
                 </div>
               </div>
-              
+
               {hasMedia && (
                 <div className="shared-caption">
                   <p>"{quote.title}" — <strong>{quote.author || 'Unknown'}</strong></p>
@@ -180,9 +180,9 @@ const SharedQuoteView = () => {
         {/* Call To Action Block */}
         <div className="shared-cta-section">
           <h2>Loved this quote?</h2>
-          <p>Join QuoteVerse to create, save, and share your own dynamic quotes with mutual friends!</p>
+          <p>Join Soulful Scroll to create, save, and share your own dynamic quotes with mutual friends!</p>
           <div className="shared-cta-buttons">
-            <button type="button" className="shared-cta-btn primary" onClick={() => navigate('/')}>
+            <button type="button" className="shared-cta-btn primary" onClick={() => navigate('/register')}>
               Create Free Account
             </button>
             <button type="button" className="shared-cta-btn secondary" onClick={() => navigate('/login')}>

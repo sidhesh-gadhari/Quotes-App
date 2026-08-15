@@ -2,6 +2,7 @@ import Quote from '../models/Quote.js';
 import User from '../models/User.js';
 import ApiError from '../utils/ApiError.js';
 import { sanitizeUser } from '../utils/SanitizeUser.js';
+import { deleteFromCloudinary } from '../utils/Cloudinary.js';
 
 export const getQuotes = async (ownerId) => {
     return await Quote.find({ ownerId }).populate('createdBy', 'name email avatarUrl role').sort({ createdAt: -1 });
@@ -41,6 +42,17 @@ export const updateQuote = async (ownerId, userId, quoteId, updateData) => {
         throw new ApiError(404, 'Quote not found or access denied.');
     }
 
+    // Check if mediaAsset is being updated/changed
+    if (updateData.mediaAsset !== undefined) {
+        const oldPublicId = quote.mediaAsset?.publicId;
+        const newPublicId = updateData.mediaAsset?.publicId;
+
+        // If there was an old public ID and it is different from the new one, delete it from Cloudinary
+        if (oldPublicId && oldPublicId !== newPublicId) {
+            await deleteFromCloudinary(oldPublicId, quote.type);
+        }
+    }
+
     const fieldsToUpdate = ['title', 'author', 'category', 'type', 'status', 'visibility', 'featured', 'mediaAsset'];
     fieldsToUpdate.forEach((field) => {
         if (updateData[field] !== undefined) {
@@ -54,10 +66,17 @@ export const updateQuote = async (ownerId, userId, quoteId, updateData) => {
 };
 
 export const deleteQuote = async (ownerId, quoteId) => {
-    const result = await Quote.deleteOne({ _id: quoteId, ownerId });
-    if (result.deletedCount === 0) {
+    const quote = await Quote.findOne({ _id: quoteId, ownerId });
+    if (!quote) {
         throw new ApiError(404, 'Quote not found or access denied.');
     }
+
+    // Delete from Cloudinary if mediaAsset exists and has publicId
+    if (quote.mediaAsset && quote.mediaAsset.publicId) {
+        await deleteFromCloudinary(quote.mediaAsset.publicId, quote.type);
+    }
+
+    await quote.deleteOne();
     return true;
 };
 
@@ -72,6 +91,10 @@ export const toggleLikeQuote = async (userId, quoteId) => {
     const index = quote.likes.indexOf(userId);
     if (index === -1) {
         quote.likes.push(userId);
+        // Logical constraint: views must be at least equal to likes count
+        if (quote.views < quote.likes.length) {
+            quote.views = quote.likes.length;
+        }
     } else {
         quote.likes.splice(index, 1);
     }
@@ -95,11 +118,16 @@ export const toggleSaveQuote = async (userId, quoteId, category) => {
     if (savedIndex === -1) {
         const saveCategory = category || quote.type || 'Text';
         user.savedQuotes.push({ quoteId, category: saveCategory });
-        await Quote.findByIdAndUpdate(quoteId, { $inc: { saves: 1 } });
+        quote.saves = (quote.saves || 0) + 1;
+        // Logical constraint: views must be at least equal to saves count
+        if (quote.views < quote.saves) {
+            quote.views = quote.saves;
+        }
     } else {
         user.savedQuotes.splice(savedIndex, 1);
-        await Quote.findByIdAndUpdate(quoteId, { $inc: { saves: -1 } });
+        quote.saves = Math.max(0, (quote.saves || 0) - 1);
     }
+    await quote.save();
     await user.save();
     return sanitizeUser(user);
 };

@@ -36,21 +36,38 @@ export const logout = asyncHandler(async (req, res) => {
 
 // Redirect to Google Consent Screen
 export const googleLogin = asyncHandler(async (req, res) => {
-    const redirectUrl = authService.googleLogin();
+    const { role, mode } = req.query;
+    const redirectUrl = authService.googleLogin(role, mode);
     return res.redirect(redirectUrl);
 });
 
 // Handle Google OAuth callback
 export const googleCallback = asyncHandler(async (req, res) => {
-    const { code } = req.query;
-    const { userObject, accessToken, refreshToken } = await authService.googleCallback(code);
-    
-    // Set authentication cookies
-    res.cookie('accessToken', accessToken, getAccessTokenCookieOptions());
-    res.cookie('refreshToken', refreshToken, getRefreshTokenCookieOptions());
+    const { code, state } = req.query;
+    try {
+        const { userObject, accessToken, refreshToken } = await authService.googleCallback(code, state);
+        
+        // Set authentication cookies
+        res.cookie('accessToken', accessToken, getAccessTokenCookieOptions());
+        res.cookie('refreshToken', refreshToken, getRefreshTokenCookieOptions());
 
-    // Redirect to frontend application dashboard
-    return res.redirect(`${process.env.FRONTEND_URL}/admin`);
+        // Redirect to frontend application dashboard based on role
+        const targetUrl = userObject.role === 'Admin' ? '/admin' : '/quotes';
+        return res.redirect(`${process.env.FRONTEND_URL}${targetUrl}`);
+    } catch (error) {
+        console.error('Google callback error:', error);
+        let errorType = 'google_failed';
+        if (error.statusCode === 409) {
+            errorType = 'email_exists';
+        } else if (error.statusCode === 404) {
+            errorType = 'account_not_found';
+        } else if (error.statusCode === 400 && error.message && error.message.includes('registered with a password')) {
+            errorType = 'local_account';
+        } else if (error.statusCode === 403) {
+            errorType = error.message === 'admin_mismatch' ? 'admin_mismatch' : 'viewer_mismatch';
+        }
+        return res.redirect(`${process.env.FRONTEND_URL}/login?error=${errorType}`);
+    }
 });
 
 // Update password

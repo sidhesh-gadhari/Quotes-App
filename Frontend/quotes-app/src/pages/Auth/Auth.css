@@ -234,7 +234,18 @@ body {
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-.auth-button:hover {
+.auth-button:disabled,
+.auth-submit-btn:disabled,
+.role-switch-btn:disabled,
+.password-toggle-btn:disabled {
+  opacity: 0.55 !important;
+  cursor: not-allowed !important;
+  pointer-events: none !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.auth-button:hover:not(:disabled) {
   transform: translateY(-0.0625rem);
 }
 
@@ -245,7 +256,7 @@ body {
   transition: background 0.35s ease, transform 0.25s ease, box-shadow 0.35s ease;
 }
 
-.auth-button.primary:hover {
+.auth-button.primary:hover:not(:disabled) {
   transform: translateY(-0.125rem);
   background: linear-gradient(90deg, #3b82f6 0%, #8b5cf6 100%);
   box-shadow: 0 0.875rem 1.875rem rgba(59, 130, 246, 0.35);

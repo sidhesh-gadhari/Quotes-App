@@ -64,9 +64,9 @@ export function AuthProvider({ children }) {
         }
     }, []);
 
-    const startGoogleLogin = useCallback(() => {
+    const startGoogleLogin = useCallback((role = 'Viewer', mode = 'login') => {
         const backendBaseUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3000/api/v1';
-        window.location.href = `${backendBaseUrl}/auth/google`;
+        window.location.href = `${backendBaseUrl}/auth/google?role=${role}&mode=${mode}`;
     }, []);
 
     // Simplified startup lifecycle hook: unused flags removed, errors are handled gracefully

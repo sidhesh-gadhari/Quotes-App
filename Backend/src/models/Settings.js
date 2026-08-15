@@ -10,7 +10,7 @@ const settingsSchema = new mongoose.Schema(
             index: true
         },
         cmsConfiguration: {
-            siteName: { type: String, default: 'QuoteVerse', trim: true },
+            siteName: { type: String, default: 'Soulful Scroll', trim: true },
             siteDescription: { type: String, default: 'Discover quotes that inspire your day.', trim: true }
         },
         quoteDefaults: {

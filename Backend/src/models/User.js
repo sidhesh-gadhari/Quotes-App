@@ -5,7 +5,6 @@ const userSchema = new mongoose.Schema(
         email: {
             type: String,
             required: [true, 'Email address is required.'],
-            unique: true,
             trim: true,
             lowercase: true,
             index: true
@@ -38,7 +37,6 @@ const userSchema = new mongoose.Schema(
         },
         googleId: {
             type: String,
-            unique: true,
             default: null,
             sparse: true, // Optimizes the index tree by ignoring null entries
             index: true
@@ -103,6 +101,14 @@ const userSchema = new mongoose.Schema(
         versionKey: false
     }
 );
+
+// Define compound unique indexes to isolate account roles for identical emails/google credentials
+userSchema.index({ email: 1, role: 1 }, { unique: true });
+userSchema.index({ googleId: 1, role: 1 }, { 
+    unique: true, 
+    sparse: true,
+    partialFilterExpression: { googleId: { $type: "string" } } 
+});
 
 const User = mongoose.model('User', userSchema);
 export default User;

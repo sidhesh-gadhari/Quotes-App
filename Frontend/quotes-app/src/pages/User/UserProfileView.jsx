@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { FiUser, FiArrowLeft, FiHeart, FiBookmark, FiCopy, FiMessageSquare, FiImage, FiVideo, FiClock } from 'react-icons/fi';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { FiUser, FiArrowLeft, FiHeart, FiBookmark, FiCopy, FiMessageSquare, FiImage, FiVideo, FiClock, FiX, FiUsers } from 'react-icons/fi';
 import { useQuotes } from '../../context/QuotesContext';
 import { useAuth } from '../../context/AuthContext';
 import GlassCard from '../../components/Admin/GlassCard';
@@ -40,6 +40,7 @@ const formatRelativeTime = (createdAt) => {
 const UserProfileView = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { user: currentUser, updateSavedQuotes, updateUserFields } = useAuth();
   const { quotes, toggleLikeQuote, toggleSaveQuote } = useQuotes();
 
@@ -48,10 +49,14 @@ const UserProfileView = () => {
   const [error, setError] = useState(null);
   const [copiedId, setCopiedId] = useState(null);
   const [savingQuoteId, setSavingQuoteId] = useState(null);
+  const [activeModal, setActiveModal] = useState(null); // 'followers', 'following', or null
+  const [activeTab, setActiveTab] = useState('media'); // 'media' | 'text'
+  const [selectedQuote, setSelectedQuote] = useState(null);
+  const [followLoading, setFollowLoading] = useState(false);
 
   // Real follow checks using database arrays
   const isFollowing = useMemo(() => {
-    return currentUser?.following?.includes(id) || false;
+    return currentUser?.following?.some(f => (f._id || f) === id) || false;
   }, [currentUser?.following, id]);
 
   // Load user data
@@ -77,6 +82,22 @@ const UserProfileView = () => {
     return quotes.filter(q => q.createdBy === id || q.createdBy?._id === id);
   }, [quotes, id]);
 
+  const filteredUserQuotes = useMemo(() => {
+    return userQuotes.filter(q => {
+      if (activeTab === 'media') {
+        return q.type === 'Image' || q.type === 'Video';
+      } else {
+        return q.type === 'Text';
+      }
+    });
+  }, [userQuotes, activeTab]);
+
+  const activeQuote = useMemo(() => {
+    if (!selectedQuote) return null;
+    const qId = selectedQuote.id || selectedQuote._id;
+    return quotes.find(q => (q.id || q._id) === qId) || selectedQuote;
+  }, [selectedQuote, quotes]);
+
 
 
   // Saved quotes local mappings
@@ -89,7 +110,9 @@ const UserProfileView = () => {
   }, [currentUser?.savedQuotes]);
 
   const handleFollowToggle = async () => {
+    if (followLoading) return;
     try {
+      setFollowLoading(true);
       const response = await api.put(`/auth/users/${id}/follow`);
       const followData = response.data?.data;
       if (followData) {
@@ -98,7 +121,38 @@ const UserProfileView = () => {
       }
     } catch (err) {
       console.error('Failed to toggle follow status:', err);
+    } finally {
+      setFollowLoading(false);
     }
+  };
+
+  const handleModalFollowToggle = async (targetId) => {
+    if (followLoading) return;
+    try {
+      setFollowLoading(true);
+      const response = await api.put(`/auth/users/${targetId}/follow`);
+      const followData = response.data?.data;
+      if (followData) {
+        updateUserFields(followData.currentUser);
+        if (targetId === id) {
+          setProfileUser(followData.targetUser);
+        } else {
+          // Refetch to sync mutual visual follow states
+          const refreshRes = await api.get(`/auth/users/${id}`);
+          if (refreshRes.data?.data) {
+            setProfileUser(refreshRes.data.data);
+          }
+        }
+      }
+    } catch (err) {
+      console.error('Failed to toggle follow status from modal:', err);
+    } finally {
+      setFollowLoading(false);
+    }
+  };
+
+  const isFollowingUser = (targetId) => {
+    return currentUser?.following?.some(f => (f._id || f) === targetId);
   };
 
   const handleLike = async (quoteId) => {
@@ -153,7 +207,7 @@ const UserProfileView = () => {
     return (
       <div className="profile-view-error">
         <p>{error || 'User not found.'}</p>
-        <button className="back-feed-btn" onClick={() => navigate('/quotes/search')}>
+        <button className="back-feed-btn" onClick={() => navigate(location.pathname.startsWith('/admin') ? '/admin/search' : '/quotes/search')}>
           <FiArrowLeft /> Back to Search
         </button>
       </div>
@@ -174,9 +228,13 @@ const UserProfileView = () => {
         <div className="profile-header-main">
           {/* Avatar Area */}
           <div className="profile-avatar-circle-wrapper">
-            <div className="profile-avatar-circle-placeholder">
-              <span>{userInitial}</span>
-            </div>
+            {profileUser.avatarUrl ? (
+              <img src={profileUser.avatarUrl} alt={profileUser.name} className="profile-avatar-circle-image" />
+            ) : (
+              <div className="profile-avatar-circle-placeholder">
+                <span>{userInitial}</span>
+              </div>
+            )}
           </div>
 
           {/* Details Area */}
@@ -194,13 +252,14 @@ const UserProfileView = () => {
                     type="button" 
                     className={`btn-profile-follow ${isFollowing ? 'following' : ''}`}
                     onClick={handleFollowToggle}
+                    disabled={followLoading}
                   >
-                    {isFollowing ? 'Following' : 'Follow'}
+                    {followLoading ? '...' : isFollowing ? 'Following' : 'Follow'}
                   </button>
                   <button 
                     type="button" 
                     className="btn-profile-message"
-                    onClick={() => navigate(`/quotes/messages?chat=${profileUser._id}`)}
+                    onClick={() => navigate(location.pathname.startsWith('/admin') ? `/admin/messages?chat=${profileUser._id}` : `/quotes/messages?chat=${profileUser._id}`)}
                   >
                     Message
                   </button>
@@ -214,11 +273,19 @@ const UserProfileView = () => {
                 <span className="stat-count-num">{userQuotes.length}</span>
                 <span className="stat-label-text">{userQuotes.length === 1 ? 'post' : 'posts'}</span>
               </div>
-              <div className="stat-post-item">
+              <div 
+                className="stat-post-item" 
+                style={{ cursor: 'pointer' }}
+                onClick={() => setActiveModal('followers')}
+              >
                 <span className="stat-count-num">{profileUser.followers?.length || 0}</span>
                 <span className="stat-label-text">followers</span>
               </div>
-              <div className="stat-post-item">
+              <div 
+                className="stat-post-item" 
+                style={{ cursor: 'pointer' }}
+                onClick={() => setActiveModal('following')}
+              >
                 <span className="stat-count-num">{profileUser.following?.length || 0}</span>
                 <span className="stat-label-text">following</span>
               </div>
@@ -237,29 +304,100 @@ const UserProfileView = () => {
         <h3>User Publications</h3>
       </div>
 
+      {/* Instagram-style tabs */}
+      <div className="profile-tabs-container">
+        <button 
+          type="button" 
+          className={`profile-tab-btn ${activeTab === 'media' ? 'active' : ''}`}
+          onClick={() => setActiveTab('media')}
+        >
+          <FiImage /> Photos & Videos
+        </button>
+        <button 
+          type="button" 
+          className={`profile-tab-btn ${activeTab === 'text' ? 'active' : ''}`}
+          onClick={() => setActiveTab('text')}
+        >
+          <FiMessageSquare /> Text Quotes
+        </button>
+      </div>
+
       {/* Grid quotes feed */}
-      {userQuotes.length === 0 ? (
+      {filteredUserQuotes.length === 0 ? (
         <div className="profile-empty-feed">
           <FiUser style={{ fontSize: '3rem', opacity: 0.15, marginBottom: '1rem' }} />
           <h3>No Posts Yet</h3>
-          <p>This user has not published any quotes in QuoteVerse yet.</p>
+          <p>This user has not published any {activeTab === 'media' ? 'photos or videos' : 'text quotes'} in QuoteVerse yet.</p>
         </div>
       ) : (
-        <div className="feed-grid-layout">
-          {userQuotes.map((quote) => {
+        <div className="profile-publications-grid">
+          {filteredUserQuotes.map((quote) => {
             const isImage = quote.type === 'Image';
             const isVideo = quote.type === 'Video';
             const hasMedia = quote.mediaAsset?.url;
             const quoteId = quote.id || quote._id;
-
-            const isLiked = quote.likes?.includes(currentUser?._id);
-            const saveCategory = savedQuotesMap[quoteId];
-            const isSaved = !!saveCategory;
+            const likesCount = quote.likes?.length || 0;
 
             return (
-              <GlassCard key={quoteId} className="feed-quote-card">
+              <div 
+                key={quoteId} 
+                className="grid-post-card"
+                onClick={() => setSelectedQuote(quote)}
+              >
+                {/* Type Badge */}
+                <div className="grid-post-type-badge">
+                  {isImage ? <FiImage /> : isVideo ? <FiVideo /> : <FiMessageSquare />}
+                </div>
+
+                {/* Media or Text Content */}
+                {isVideo && hasMedia ? (
+                  <video src={quote.mediaAsset.url} className="grid-post-media" muted playsInline />
+                ) : isImage && hasMedia ? (
+                  <img src={quote.mediaAsset.url} alt="Grid thumbnail" className="grid-post-media" />
+                ) : (
+                  <div className="grid-post-text-only">
+                    "{quote.title}"
+                  </div>
+                )}
+
+                {/* Instagram Hover Overlay */}
+                <div className="grid-post-overlay">
+                  <div className="grid-post-stat">
+                    <FiHeart style={{ fill: '#fff', stroke: '#fff' }} />
+                    <span>{likesCount}</span>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Instagram-style Post Detail Modal */}
+      {activeQuote && (() => {
+        const isImage = activeQuote.type === 'Image';
+        const isVideo = activeQuote.type === 'Video';
+        const hasMedia = activeQuote.mediaAsset?.url;
+        const quoteId = activeQuote.id || activeQuote._id;
+
+        const isLiked = activeQuote.likes?.includes(currentUser?._id);
+        const saveCategory = savedQuotesMap[quoteId];
+        const isSaved = !!saveCategory;
+
+        return (
+          <div className="post-detail-modal-backdrop" onClick={() => setSelectedQuote(null)}>
+            <div className="post-detail-modal-content" onClick={(e) => e.stopPropagation()}>
+              <button 
+                type="button" 
+                className="post-detail-close-btn"
+                onClick={() => setSelectedQuote(null)}
+              >
+                <FiX />
+              </button>
+
+              <GlassCard className="feed-quote-card" style={{ width: '100%', margin: 0 }}>
                 <div className="feed-card-header">
-                  <span className="feed-category-tag">{quote.category}</span>
+                  <span className="feed-category-tag">{activeQuote.category}</span>
                   <span className="feed-type-icon">
                     {isImage ? <FiImage /> : isVideo ? <FiVideo /> : <FiMessageSquare />}
                   </span>
@@ -268,18 +406,18 @@ const UserProfileView = () => {
                 <div className="feed-card-body">
                   {isVideo && hasMedia ? (
                     <div className="media-preview-container">
-                      <video src={quote.mediaAsset.url} controls muted loop className="media-preview-element" />
+                      <video src={activeQuote.mediaAsset.url} controls muted loop className="media-preview-element" />
                     </div>
                   ) : isImage && hasMedia ? (
                     <div className="media-preview-container">
-                      <img src={quote.mediaAsset.url} alt="Quote media" className="media-preview-element" />
+                      <img src={activeQuote.mediaAsset.url} alt="Quote media" className="media-preview-element" />
                     </div>
                   ) : null}
 
                   <p className={`feed-quote-text ${hasMedia ? 'with-media' : ''}`}>
-                    "{quote.title}"
+                    "{activeQuote.title}"
                   </p>
-                  <span className="feed-quote-author">— {quote.author || 'Unknown'}</span>
+                  <span className="feed-quote-author">— {activeQuote.author || 'Unknown'}</span>
                   
                   {isSaved && (
                     <span className="saved-indicator-tag">
@@ -295,8 +433,8 @@ const UserProfileView = () => {
                     onClick={() => handleLike(quoteId)}
                   >
                     <FiHeart className={isLiked ? 'heart-filled' : ''} />
-                    {(quote.likes?.length || 0) > 0 && (
-                      <span style={{ marginLeft: '4px' }}>{quote.likes.length}</span>
+                    {(activeQuote.likes?.length || 0) > 0 && (
+                      <span style={{ marginLeft: '4px' }}>{activeQuote.likes.length}</span>
                     )}
                   </button>
 
@@ -304,7 +442,7 @@ const UserProfileView = () => {
                     <button 
                       type="button" 
                       className={`feed-action-btn save ${isSaved ? 'saved' : ''}`}
-                      onClick={() => handleSaveClick(quote)}
+                      onClick={() => handleSaveClick(activeQuote)}
                     >
                       <FiBookmark className={isSaved ? 'bookmark-filled' : ''} />
                       <span>{isSaved ? 'Saved' : 'Save'}</span>
@@ -344,7 +482,7 @@ const UserProfileView = () => {
                   <button 
                     type="button" 
                     className="feed-action-btn copy"
-                    onClick={() => handleCopy(quote.title, quoteId)}
+                    onClick={() => handleCopy(selectedQuote.title, quoteId)}
                   >
                     <FiCopy />
                     <span>{copiedId === quoteId ? 'Copied!' : 'Copy'}</span>
@@ -352,11 +490,164 @@ const UserProfileView = () => {
                 </div>
 
                 <div className="feed-card-timestamp-wrapper">
-                  <span className="feed-card-timestamp">{formatRelativeTime(quote.createdAt)}</span>
+                  <span className="feed-card-timestamp">{formatRelativeTime(selectedQuote.createdAt)}</span>
                 </div>
               </GlassCard>
-            );
-          })}
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Followers/Following Modal Overlay */}
+      {activeModal && (
+        <div className="modal-backdrop-custom" style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: 'rgba(0, 0, 0, 0.7)',
+          backdropFilter: 'blur(8px)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 1000,
+          animation: 'fadeIn 0.25s ease'
+        }}>
+          <GlassCard style={{
+            width: '90%',
+            maxWidth: '420px',
+            maxHeight: '80vh',
+            display: 'flex',
+            flexDirection: 'column',
+            padding: '1.5rem',
+            boxShadow: '0 20px 50px rgba(0, 0, 0, 0.5)',
+            border: '1px solid var(--border-medium)'
+          }}>
+            {/* Modal Header */}
+            <div style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              borderBottom: '1px solid var(--border-light)',
+              paddingBottom: '0.75rem',
+              marginBottom: '1rem'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <FiUsers style={{ color: 'var(--accent-blue, #3b82f6)' }} />
+                <h3 style={{ margin: 0, textTransform: 'capitalize', color: 'var(--text-primary)', fontSize: '1.1rem' }}>
+                  {activeModal === 'followers' ? 'Followers' : 'Following'}
+                </h3>
+              </div>
+              <button 
+                type="button" 
+                onClick={() => setActiveModal(null)} 
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  color: 'var(--text-muted)',
+                  cursor: 'pointer',
+                  fontSize: '1.25rem',
+                  display: 'flex',
+                  alignItems: 'center'
+                }}
+              >
+                <FiX />
+              </button>
+            </div>
+
+            {/* Modal Body / User list */}
+            <div style={{
+              overflowY: 'auto',
+              flexGrow: 1,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '12px',
+              paddingRight: '4px'
+            }}>
+              {((activeModal === 'followers' ? profileUser?.followers : profileUser?.following) || []).length === 0 ? (
+                <div style={{
+                  textAlign: 'center',
+                  padding: '2rem 1rem',
+                  color: 'var(--text-dimmed)'
+                }}>
+                  <p style={{ margin: 0, fontSize: '0.875rem' }}>
+                    No users to display here.
+                  </p>
+                </div>
+              ) : (
+                (activeModal === 'followers' ? profileUser?.followers : profileUser?.following).map((u) => {
+                  const targetId = u._id || u;
+                  const isFollowing = isFollowingUser(targetId);
+                  const isSelf = targetId === currentUser?._id;
+
+                  return (
+                    <div 
+                      key={targetId}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        padding: '8px 12px',
+                        background: 'var(--input-bg)',
+                        border: '1px solid var(--border-light)',
+                        borderRadius: '10px'
+                      }}
+                    >
+                      <div 
+                        style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }}
+                        onClick={() => {
+                          setActiveModal(null);
+                          navigate(location.pathname.startsWith('/admin') ? `/admin/user/${targetId}` : `/quotes/user/${targetId}`);
+                        }}
+                      >
+                        <div style={{
+                          width: '2rem',
+                          height: '2rem',
+                          borderRadius: '50%',
+                          background: 'linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: '0.85rem',
+                          fontWeight: 'bold',
+                          color: '#fff'
+                        }}>
+                          {u.name ? u.name.charAt(0).toUpperCase() : 'U'}
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column' }}>
+                          <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)' }}>{u.name || 'User'}</span>
+                          <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>{u.role || 'Member'}</span>
+                        </div>
+                      </div>
+
+                      {/* Action buttons */}
+                      {!isSelf && (
+                        <button
+                          type="button"
+                          onClick={() => handleModalFollowToggle(targetId)}
+                          disabled={followLoading}
+                          style={{
+                            background: isFollowing ? 'var(--input-bg)' : '#0095f6',
+                            color: isFollowing ? 'var(--text-primary)' : '#fff',
+                            border: isFollowing ? '1px solid var(--border-medium)' : 'none',
+                            borderRadius: '6px',
+                            fontSize: '0.75rem',
+                            fontWeight: '600',
+                            padding: '4px 12px',
+                            cursor: 'pointer',
+                            transition: 'all 0.15s ease'
+                          }}
+                        >
+                          {isFollowing ? 'Following' : 'Follow'}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </GlassCard>
         </div>
       )}
     </div>

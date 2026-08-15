@@ -61,14 +61,18 @@ export const signup = async (signupData) => {
 
 // Log in a local user
 export const login = async (loginCredentials) => {
-    const { email, password } = loginCredentials;
+    const { email, password, role } = loginCredentials;
     const cleanedEmail = sanitizeString(email).toLowerCase();
 
     if (!cleanedEmail || !password) {
         throw new ApiError(400, 'Email and password are required.');
     }
 
-    const user = await User.findOne({ email: cleanedEmail });
+    const query = { email: cleanedEmail };
+    if (role) {
+        query.role = role;
+    }
+    const user = await User.findOne(query);
     if (!user) {
         throw new ApiError(401, 'Invalid email or password.');
     }
@@ -100,26 +104,31 @@ export const getSession = async (currentUserContext) => {
     if (!currentUserContext) {
         throw new ApiError(401, 'Session invalid or user context missing.');
     }
-    return currentUserContext;
+    const user = await User.findById(currentUserContext._id)
+        .populate('followers', 'name email avatarUrl role')
+        .populate('following', 'name email avatarUrl role');
+    return sanitizeUser(user);
 };
 
 // Process logout
 export const logout = async () => {};
 
 // Generate Google Auth URL
-export const googleLogin = () => {
+export const googleLogin = (role, mode) => {
+    const stateString = `${role || 'Viewer'}:${mode || 'login'}`;
     return client.generateAuthUrl({
         access_type: 'offline',
         scope: [
             'https://www.googleapis.com/auth/userinfo.profile',
             'https://www.googleapis.com/auth/userinfo.email'
         ],
-        prompt: 'select_account'
+        prompt: 'select_account',
+        state: stateString
     });
 };
 
 // Handle Google callback identity confirmation
-export const googleCallback = async (code) => {
+export const googleCallback = async (code, state) => {
     if (!code) {
         throw new ApiError(400, 'Authorization code missing.');
     }
@@ -142,29 +151,58 @@ export const googleCallback = async (code) => {
 
         const { sub: googleId, email, name, picture } = payload;
         const cleanedEmail = email.toLowerCase();
+        
+        let targetRole = 'Viewer';
+        let mode = 'login';
+        if (state) {
+            if (state.includes(':')) {
+                const parts = state.split(':');
+                targetRole = parts[0];
+                mode = parts[1];
+            } else {
+                targetRole = state;
+            }
+        }
 
-        // Find existing user
+        // Find existing user with matching email
         let user = await User.findOne({ email: cleanedEmail });
 
-        if (user) {
-            if (user.authProvider === 'local') {
-                throw new ApiError(400, 'This email is registered with a password. Please use local login.');
+        if (mode === 'signup') {
+            if (user) {
+                throw new ApiError(409, 'An account with this email address already exists.');
             }
-            if (!user.googleId) {
-                user.googleId = googleId;
-                await user.save();
-            }
-        } else {
-            // Create Google account
+            // Create Google account for this target role
             user = await User.create({
                 email: cleanedEmail,
                 name: name || 'Google User',
                 avatarUrl: picture,
                 authProvider: 'google',
                 googleId,
-                role: 'Viewer',
+                role: targetRole,
                 isVerified: true
             });
+        } else {
+            // mode === 'login'
+            if (!user) {
+                throw new ApiError(404, 'Account does not exist. Please register first.');
+            }
+            if (user.authProvider === 'local') {
+                throw new ApiError(400, 'This email is registered with a password. Please use local login.');
+            }
+            
+            // Check for role mismatch and throw error
+            if (user.role !== targetRole) {
+                if (user.role === 'Admin') {
+                    throw new ApiError(403, 'admin_mismatch');
+                } else {
+                    throw new ApiError(403, 'viewer_mismatch');
+                }
+            }
+
+            if (!user.googleId) {
+                user.googleId = googleId;
+                await user.save();
+            }
         }
 
         // Generate access and refresh tokens
@@ -322,7 +360,9 @@ export const resendVerification = async (userId) => {
 
 // Get user by ID
 export const getUserById = async (userId) => {
-    const user = await User.findById(userId);
+    const user = await User.findById(userId)
+        .populate('followers', 'name email avatarUrl role')
+        .populate('following', 'name email avatarUrl role');
     if (!user) {
         throw new ApiError(404, 'User account not found.');
     }
@@ -361,9 +401,16 @@ export const toggleFollowUser = async (currentUserId, targetUserId) => {
     await currentUser.save();
     await targetUser.save();
 
+    const populatedCurrentUser = await User.findById(currentUserId)
+        .populate('followers', 'name email avatarUrl role')
+        .populate('following', 'name email avatarUrl role');
+    const populatedTargetUser = await User.findById(targetUserId)
+        .populate('followers', 'name email avatarUrl role')
+        .populate('following', 'name email avatarUrl role');
+
     return {
-        currentUser: sanitizeUser(currentUser),
-        targetUser: sanitizeUser(targetUser)
+        currentUser: sanitizeUser(populatedCurrentUser),
+        targetUser: sanitizeUser(populatedTargetUser)
     };
 };
 

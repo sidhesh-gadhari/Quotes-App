@@ -35,6 +35,8 @@ const io = new Server(server, {
     }
 });
 
+app.set('socketio', io);
+
 io.on('connection', (socket) => {
     // User joins their unique room
     socket.on('join', (userId) => {

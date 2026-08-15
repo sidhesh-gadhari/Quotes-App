@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { toast } from 'react-hot-toast';
 import PageHeader from '../../components/Admin/PageHeader';
 import GlassCard from '../../components/Admin/GlassCard';
 import SectionTitle from '../../components/Admin/SectionTitle';
@@ -42,6 +43,7 @@ const EditQuote = () => {
   const [assetName, setAssetName] = useState(() => quote?.mediaAsset?.url ? quote.mediaAsset.url.split('/').pop() : '');
   const [previewUrl, setPreviewUrl] = useState('');
   const [isUploading, setIsUploading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [maxImageSizeLimit, setMaxImageSizeLimit] = useState(5);
   const [maxVideoSizeLimit, setMaxVideoSizeLimit] = useState(25);
   const [allowedFormatsLimit, setAllowedFormatsLimit] = useState(['JPEG', 'PNG', 'MP4']);
@@ -73,21 +75,23 @@ const EditQuote = () => {
   };
 
   const saveQuote = async (nextStatus = status) => {
-    if (!quote || (contentType === 'text' && !quoteText.trim())) return;
+    if (isSubmitting || !quote) return;
+    if (contentType === 'text' && !quoteText.trim()) return;
 
     const finalStatus = typeof nextStatus === 'string' ? nextStatus : status;
     let mediaAssetData = quote.mediaAsset || { url: null, publicId: null, format: null, sizeInBytes: null };
 
-    if (contentType !== 'text' && selectedFile) {
-      const isVideo = contentType === 'video';
-      const sizeLimitMB = isVideo ? maxVideoSizeLimit : maxImageSizeLimit;
-      const sizeLimitBytes = sizeLimitMB * 1024 * 1024;
-      if (selectedFile.size > sizeLimitBytes) {
-        alert(`The selected ${contentType} file is too large! Maximum allowed size is ${sizeLimitMB}MB (configured in Settings).`);
-        return;
-      }
+    try {
+      setIsSubmitting(true);
+      if (contentType !== 'text' && selectedFile) {
+        const isVideo = contentType === 'video';
+        const sizeLimitMB = isVideo ? maxVideoSizeLimit : maxImageSizeLimit;
+        const sizeLimitBytes = sizeLimitMB * 1024 * 1024;
+        if (selectedFile.size > sizeLimitBytes) {
+          toast.error(`The selected ${contentType} file is too large! Maximum allowed size is ${sizeLimitMB}MB (configured in Settings).`);
+          return;
+        }
 
-      try {
         setIsUploading(true);
         const formData = new FormData();
         formData.append('file', selectedFile);
@@ -101,23 +105,17 @@ const EditQuote = () => {
         if (response.data?.data?.url) {
           mediaAssetData = {
             url: response.data.data.url,
-            format: response.data.data.mimetype,
-            sizeInBytes: response.data.data.size
+            publicId: response.data.data.publicId || null,
+            format: response.data.data.format || response.data.data.mimetype || null,
+            sizeInBytes: response.data.data.size || null
           };
         }
-      } catch (error) {
-        console.error('File upload failed:', error);
-        alert('Failed to upload media file. Please try again.');
-        return;
-      } finally {
         setIsUploading(false);
+      } else if (contentType !== 'text' && !quote.mediaAsset?.url && !selectedFile) {
+        toast.error(`Please select a ${contentType} file to upload.`);
+        return;
       }
-    } else if (contentType !== 'text' && !quote.mediaAsset?.url && !selectedFile) {
-      alert(`Please select a ${contentType} file to upload.`);
-      return;
-    }
 
-    try {
       await updateQuote(id, {
         title: quoteText.trim() || assetName || `Untitled ${contentType} quote`,
         author: author.trim() || 'Unknown',
@@ -131,7 +129,11 @@ const EditQuote = () => {
       setShowModal(false);
       navigate('/admin/manage-quotes');
     } catch (error) {
-      alert(error?.message || 'Failed to update quote.');
+      console.error('File upload or update failed:', error);
+      setIsUploading(false);
+      toast.error(error?.message || 'Failed to update quote.');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -150,14 +152,14 @@ const EditQuote = () => {
         subtitle="Update and manage your content."
         actions={
           <>
-            <button type="button" className="action-btn" style={{ width: 'auto', padding: '0 1rem', fontSize: '0.8125rem' }} onClick={() => navigate('/admin/manage-quotes')}>
+            <button type="button" className="action-btn" style={{ width: 'auto', padding: '0 1rem', fontSize: '0.8125rem' }} onClick={() => navigate('/admin/manage-quotes')} disabled={isSubmitting}>
               Cancel
             </button>
-            <button type="button" className="action-btn" style={{ width: 'auto', padding: '0 1rem', fontSize: '0.8125rem' }} onClick={() => saveQuote('Draft')} disabled={isUploading}>
+            <button type="button" className="action-btn" style={{ width: 'auto', padding: '0 1rem', fontSize: '0.8125rem' }} onClick={() => saveQuote('Draft')} disabled={isUploading || isSubmitting}>
               Save Draft
             </button>
-            <button type="button" className="db-primary-btn" onClick={() => setShowModal(true)} disabled={isUploading}>
-              {isUploading ? "Uploading..." : "Update Quote"}
+            <button type="button" className="db-primary-btn" onClick={() => setShowModal(true)} disabled={isUploading || isSubmitting}>
+              {isUploading ? "Uploading..." : isSubmitting ? "Updating..." : "Update Quote"}
             </button>
           </>
         }
@@ -401,7 +403,7 @@ const EditQuote = () => {
               const ext = file.name.split('.').pop().toUpperCase();
               const isAllowed = allowedFormatsLimit.some(fmt => fmt.replace('.', '').toUpperCase() === ext);
               if (!isAllowed) {
-                alert(`File format .${ext} is not allowed based on Settings upload preferences (Allowed: ${allowedFormatsLimit.join(', ')}).`);
+                toast.error(`File format .${ext} is not allowed based on Settings upload preferences (Allowed: ${allowedFormatsLimit.join(', ')}).`);
                 event.target.value = '';
                 return;
               }
@@ -496,6 +498,7 @@ const EditQuote = () => {
                 className="action-btn" 
                 style={{ width: 'auto', padding: '0 16px', height: '36px' }}
                 onClick={() => setShowModal(false)}
+                disabled={isSubmitting}
               >
                 Cancel
               </button>
@@ -504,8 +507,9 @@ const EditQuote = () => {
                 className="db-primary-btn" 
                 style={{ height: '36px', padding: '0 20px' }}
                 onClick={saveQuote}
+                disabled={isSubmitting}
               >
-                Update
+                {isSubmitting ? "Updating..." : "Update"}
               </button>
             </div>
           </div>

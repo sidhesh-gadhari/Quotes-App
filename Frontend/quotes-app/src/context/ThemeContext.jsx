@@ -4,7 +4,7 @@ const ThemeContext = createContext();
 
 export const ThemeProvider = ({ children }) => {
   const [theme, setTheme] = useState(() => {
-    const saved = localStorage.getItem('quoteverse-theme');
+    const saved = localStorage.getItem('soulfulscroll-theme');
     return saved ? saved : 'system'; // Default routing target value fallback
   });
 
@@ -18,7 +18,7 @@ export const ThemeProvider = ({ children }) => {
       root.setAttribute('data-theme', theme);
     }
     
-    localStorage.setItem('quoteverse-theme', theme);
+    localStorage.setItem('soulfulscroll-theme', theme);
   }, [theme]);
 
   // Hook operational event tracking loop configuration for active environment changes

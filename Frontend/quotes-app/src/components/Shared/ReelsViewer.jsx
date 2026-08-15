@@ -28,6 +28,20 @@ const ReelsViewer = ({
 
   const [activeIndex, setActiveIndex] = useState(initialIndex);
   const [isMuted, setIsMuted] = useState(false);
+  const [expandedIds, setExpandedIds] = useState(new Set());
+
+  const toggleExpandCaption = (quoteId) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(quoteId)) {
+        next.delete(quoteId);
+      } else {
+        next.add(quoteId);
+      }
+      return next;
+    });
+  };
+
   const [viewedQuotes, setViewedQuotes] = useState(() => {
     try {
       const saved = localStorage.getItem('user_viewed_quotes');
@@ -218,7 +232,12 @@ const ReelsViewer = ({
             const creatorInitial = creatorName.charAt(0).toUpperCase();
             const creatorId = quote.createdBy?._id || quote.createdBy;
             const likesCount = quote.likes?.length || 0;
-            const viewsCount = localViews[quoteId] !== undefined ? localViews[quoteId] : (quote.views || 0);
+            const savesCount = quote.saves || 0;
+            const viewsCount = Math.max(
+              localViews[quoteId] !== undefined ? localViews[quoteId] : (quote.views || 0),
+              likesCount,
+              savesCount
+            );
 
             // Define dynamic backgrounds for text quotes
             const gradients = [
@@ -278,7 +297,7 @@ const ReelsViewer = ({
                     <div className="reel-creator-text">
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <span className="reel-creator-name">{creatorName}</span>
-                        {user && user._id !== creatorId && !user.following?.includes(creatorId) && (
+                        {user && user._id !== creatorId && !user.following?.some(f => (f._id || f) === creatorId) && (
                           <button
                             type="button"
                             className="reel-follow-btn"
@@ -297,7 +316,33 @@ const ReelsViewer = ({
 
                   {hasMedia && (
                     <div className="reel-caption">
-                      <p>"{quote.title}" — <strong>{quote.author || 'Unknown'}</strong></p>
+                      {quote.title.length > 60 ? (
+                        expandedIds.has(quoteId) ? (
+                          <p>
+                            "{quote.title}" — <strong>{quote.author || 'Unknown'}</strong>{' '}
+                            <button
+                              type="button"
+                              className="reel-caption-more-btn"
+                              onClick={() => toggleExpandCaption(quoteId)}
+                            >
+                              less
+                            </button>
+                          </p>
+                        ) : (
+                          <p>
+                            "{quote.title.slice(0, 50)}..."{' '}
+                            <button
+                              type="button"
+                              className="reel-caption-more-btn"
+                              onClick={() => toggleExpandCaption(quoteId)}
+                            >
+                              ... more
+                            </button>
+                          </p>
+                        )
+                      ) : (
+                        <p>"{quote.title}" — <strong>{quote.author || 'Unknown'}</strong></p>
+                      )}
                     </div>
                   )}
 
