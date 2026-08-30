@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { FiCopy, FiDownload, FiCompass } from 'react-icons/fi';
+import { FiCopy, FiDownload } from 'react-icons/fi';
 import api from '../../api/axios';
 import '../../styles/user/sharedQuoteView.css';
 
@@ -109,7 +109,7 @@ const SharedQuoteView = () => {
       {/* Brand Header */}
       <header className="shared-header">
         <div className="shared-brand" onClick={() => navigate('/login')}>
-          <FiCompass className="shared-brand-logo" />
+          <img src="/logo.png" alt="Soulful Scroll Logo" className="shared-brand-logo" />
           <span>Soulful Scroll</span>
         </div>
         <button type="button" className="shared-login-link-btn" onClick={() => navigate('/login')}>

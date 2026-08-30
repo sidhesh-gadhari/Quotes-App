@@ -36,9 +36,9 @@
 }
 
 .shared-brand-logo {
-  font-size: 1.5rem;
-  color: #3b82f6;
-  background: -webkit-linear-gradient(135deg, #60a5fa, #22d3ee);
+  width: 2rem;
+  height: 2rem;
+  object-fit: contain;
 }
 
 .shared-login-link-btn {

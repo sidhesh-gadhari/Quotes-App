@@ -81,14 +81,15 @@
 }
 
 .brand-icon {
-  background: var(--accent-gradient);
-  color: #ffffff;
-  padding: 0.5rem;
-  border-radius: 0.5rem;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: var(--shadow-glow);
+}
+
+.brand-icon img {
+  width: 2.25rem;
+  height: 2.25rem;
+  object-fit: contain;
 }
 
 .brand-text {

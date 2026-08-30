@@ -8,6 +8,7 @@ import { sanitizeString } from '../utils/Helpers.js';
 import { generateAccessToken, generateRefreshToken } from '../utils/Token.js';
 import { sanitizeUser } from '../utils/SanitizeUser.js';
 import { PASSWORD_SALT_ROUNDS } from '../constants/Index.js';
+import { deleteFromCloudinary, getPublicIdFromUrl } from '../utils/Cloudinary.js';
 
 const client = new OAuth2Client(
     process.env.GOOGLE_CLIENT_ID,
@@ -303,7 +304,17 @@ export const updateProfile = async (userId, profileData) => {
         }
         user.email = cleanedEmail;
     }
-    if (avatarUrl) user.avatarUrl = avatarUrl;
+    if (avatarUrl && avatarUrl !== user.avatarUrl) {
+        if (user.avatarUrl && user.avatarUrl.includes('res.cloudinary.com')) {
+            const oldPublicId = getPublicIdFromUrl(user.avatarUrl);
+            if (oldPublicId) {
+                deleteFromCloudinary(oldPublicId, 'Image').catch(err => {
+                    console.error('Failed to delete old avatar from Cloudinary:', err);
+                });
+            }
+        }
+        user.avatarUrl = avatarUrl;
+    }
 
     await user.save();
     return sanitizeUser(user);
@@ -311,6 +322,13 @@ export const updateProfile = async (userId, profileData) => {
 
 // Delete user account permanently
 export const deleteAccount = async (userId) => {
+    const user = await User.findById(userId);
+    if (user && user.avatarUrl && user.avatarUrl.includes('res.cloudinary.com')) {
+        const publicId = getPublicIdFromUrl(user.avatarUrl);
+        if (publicId) {
+            await deleteFromCloudinary(publicId, 'Image');
+        }
+    }
     await User.deleteOne({ _id: userId });
     return true;
 };

@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from 'react-router-dom';
-import { FiGrid, FiPlusCircle, FiLayers, FiSettings, FiLogOut, FiFeather, FiMessageSquare, FiUser, FiSearch } from 'react-icons/fi';
+import { FiGrid, FiPlusCircle, FiLayers, FiSettings, FiLogOut, FiMessageSquare, FiUser, FiSearch } from 'react-icons/fi';
 import { useAuth } from '../../context/AuthContext';
 
 const Sidebar = ({ isOpen, onNavigate }) => {
@@ -8,8 +8,8 @@ const Sidebar = ({ isOpen, onNavigate }) => {
   return (
     <aside className={`admin-sidebar ${isOpen ? 'open' : ''}`}>
       <div className="sidebar-brand">
-        <FiFeather className="brand-icon" />
-        <span className="brand-name">Soulful Scroll CMS</span>
+        <img src="/logo.png" alt="Soulful Scroll Logo" className="brand-icon" />
+        <span className="brand-name">Soulful Scroll</span>
       </div>
 
       <nav className="sidebar-nav">

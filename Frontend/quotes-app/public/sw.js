@@ -2,7 +2,7 @@ const CACHE_NAME = 'soulfulscroll-v1';
 const ASSETS = [
   '/',
   '/index.html',
-  '/favicon.svg',
+  '/logo.png',
   '/manifest.json'
 ];
 

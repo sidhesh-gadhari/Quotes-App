@@ -148,11 +148,11 @@ const UserProfile = () => {
       if (!quote.mediaAsset?.url) return;
       const quoteId = quote._id || quote.id;
       await api.post(`/quotes/${quoteId}/download`);
-      
+
       const response = await fetch(quote.mediaAsset.url);
       const blob = await response.blob();
       const blobUrl = window.URL.createObjectURL(blob);
-      
+
       const link = document.createElement('a');
       link.href = blobUrl;
       link.download = quote.mediaAsset.filename || 'quote_media';
@@ -181,12 +181,12 @@ const UserProfile = () => {
     e.preventDefault();
     if (profileUpdating) return;
     if (!name.trim()) return setProfileError('Display name is required.');
-    
+
     try {
       setProfileUpdating(true);
       setProfileError('');
       setProfileSuccess('');
-      
+
       const response = await api.put('/auth/profile', { name, avatarUrl });
       if (response.data?.success) {
         setProfileSuccess('Profile details updated successfully.');
@@ -301,8 +301,8 @@ const UserProfile = () => {
           </div>
         </GlassCard>
 
-        <GlassCard 
-          className="profile-stat-card clickable" 
+        <GlassCard
+          className="profile-stat-card clickable"
           onClick={() => setActiveModal('followers')}
           style={{ cursor: 'pointer' }}
         >
@@ -315,8 +315,8 @@ const UserProfile = () => {
           </div>
         </GlassCard>
 
-        <GlassCard 
-          className="profile-stat-card clickable" 
+        <GlassCard
+          className="profile-stat-card clickable"
           onClick={() => setActiveModal('following')}
           style={{ cursor: 'pointer' }}
         >
@@ -345,13 +345,13 @@ const UserProfile = () => {
             {/* Display Active Avatar */}
             <div className="avatar-selection-panel">
               <span className="input-field-label">Avatar Icon</span>
-              <div 
-                className="active-avatar-wrap" 
+              <div
+                className="active-avatar-wrap"
                 onClick={() => {
                   if (!isUploadingAvatar && !profileUpdating) {
                     avatarInputRef.current?.click();
                   }
-                }} 
+                }}
                 title="Upload custom avatar image"
                 style={(isUploadingAvatar || profileUpdating) ? { pointerEvents: 'none', opacity: 0.6 } : {}}
               >
@@ -360,7 +360,7 @@ const UserProfile = () => {
                   <FiCamera style={{ color: '#fff', fontSize: '1.25rem' }} />
                 </div>
               </div>
-              
+
               <input
                 type="file"
                 ref={avatarInputRef}
@@ -368,7 +368,7 @@ const UserProfile = () => {
                 accept="image/*"
                 style={{ display: 'none' }}
               />
-              
+
               <div style={{ textAlign: 'center', marginTop: '-0.25rem' }}>
                 <button
                   type="button"
@@ -569,7 +569,6 @@ const UserProfile = () => {
               >
                 <option value="dark">Dark Mode</option>
                 <option value="light">Light Mode</option>
-                <option value="system">System Default</option>
               </select>
             </div>
           </div>
@@ -585,15 +584,15 @@ const UserProfile = () => {
           </div>
 
           <div className="collections-tab-row">
-            <button 
-              type="button" 
+            <button
+              type="button"
               className={`collections-tab-btn ${collectionTab === 'media' ? 'active' : ''}`}
               onClick={() => setCollectionTab('media')}
             >
               Photos & Videos ({savedPhotoVideo.length})
             </button>
-            <button 
-              type="button" 
+            <button
+              type="button"
               className={`collections-tab-btn ${collectionTab === 'text' ? 'active' : ''}`}
               onClick={() => setCollectionTab('text')}
             >
@@ -622,18 +621,18 @@ const UserProfile = () => {
                       ) : (
                         <img src={quote.mediaAsset?.url} alt="Saved media" className="saved-media-thumbnail" />
                       )}
-                      
+
                       {isVideo && (
                         <div className="saved-media-type-indicator">
                           <FiVideo />
                         </div>
                       )}
-                      
+
                       <div className="saved-card-overlay">
                         <span className={`saved-card-badge ${isVideo ? 'video-badge' : ''}`}>
                           {isVideo ? 'Video' : 'Photo'}
                         </span>
-                        
+
                         <div className="saved-card-bottom" style={{ justifyContent: 'center', textAlign: 'center' }}>
                           <p className="saved-card-title">{quote.title}</p>
                         </div>
@@ -654,8 +653,8 @@ const UserProfile = () => {
                 {savedText.map(quote => {
                   const qId = quote._id || quote.id;
                   return (
-                    <GlassCard 
-                      key={qId} 
+                    <GlassCard
+                      key={qId}
                       className="saved-text-card"
                       onClick={() => {
                         localStorage.setItem('user_pref_format', 'Text');
@@ -683,11 +682,11 @@ const UserProfile = () => {
           <h2 style={{ color: '#ef4444' }}>Account Session</h2>
         </div>
         <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '1.25rem', lineHeight: '1.45' }}>
-          Ready to leave? Click the button below to securely end your session and log out of QuoteVerse.
+          Ready to leave? Click the button below to securely end your session and log out of Soulful Scroll.
         </p>
         <button type="button" className="btn-logout-profile" onClick={logout}>
           <FiLogOut style={{ marginRight: '0.5rem' }} />
-          <span>Logout from QuoteVerse</span>
+          <span>Logout from Soulful Scroll</span>
         </button>
       </GlassCard>
 
@@ -732,9 +731,9 @@ const UserProfile = () => {
                   {activeModal === 'followers' ? 'Followers' : 'Following'}
                 </h3>
               </div>
-              <button 
-                type="button" 
-                onClick={() => setActiveModal(null)} 
+              <button
+                type="button"
+                onClick={() => setActiveModal(null)}
                 style={{
                   background: 'transparent',
                   border: 'none',
@@ -775,7 +774,7 @@ const UserProfile = () => {
                   const isSelf = targetId === user?._id;
 
                   return (
-                    <div 
+                    <div
                       key={targetId}
                       style={{
                         display: 'flex',
@@ -787,7 +786,7 @@ const UserProfile = () => {
                         borderRadius: '10px'
                       }}
                     >
-                      <div 
+                      <div
                         style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }}
                         onClick={() => {
                           setActiveModal(null);

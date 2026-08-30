@@ -21,3 +21,27 @@ export const getActiveChatUsers = asyncHandler(async (req, res) => {
     const users = await messageService.getActiveChatUsers(req.user._id);
     return res.status(200).json(new ApiResponse(200, users, 'Active chat contacts retrieved successfully.'));
 });
+
+// Delete/unsend message
+export const deleteMessage = asyncHandler(async (req, res) => {
+    const { messageId } = req.params;
+    const details = await messageService.deleteMessage(messageId, req.user._id);
+    
+    // Broadcast message unsend event to socket room
+    const io = req.app.get('socketio');
+    if (io) {
+        io.to(details.senderId.toString()).emit('message_deleted', { 
+            messageId, 
+            senderId: details.senderId, 
+            receiverId: details.receiverId 
+        });
+        io.to(details.receiverId.toString()).emit('message_deleted', { 
+            messageId, 
+            senderId: details.senderId, 
+            receiverId: details.receiverId 
+        });
+    }
+    
+    return res.status(200).json(new ApiResponse(200, null, 'Message deleted successfully.'));
+});
+

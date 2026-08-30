@@ -63,3 +63,21 @@ export const getActiveChatUsers = async (currentUserId) => {
     return contactIds.map(id => usersMap[id]).filter(Boolean);
 };
 
+// Delete/unsend message log
+export const deleteMessage = async (messageId, userId) => {
+    const message = await Message.findById(messageId);
+    if (!message) {
+        throw new ApiError(404, 'Message not found.');
+    }
+    if (message.senderId.toString() !== userId.toString()) {
+        throw new ApiError(403, 'Unauthorized to delete this message.');
+    }
+    const details = {
+        _id: message._id,
+        senderId: message.senderId,
+        receiverId: message.receiverId
+    };
+    await message.deleteOne();
+    return details;
+};
+

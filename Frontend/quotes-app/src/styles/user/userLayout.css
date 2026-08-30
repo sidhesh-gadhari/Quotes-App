@@ -37,6 +37,9 @@
 .brand-logo-unified {
   color: var(--accent-blue);
   font-size: 1.75rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  object-fit: contain;
 }
 
 .user-profile-menu-unified {

@@ -1,5 +1,5 @@
 import { Outlet, NavLink, useLocation } from 'react-router-dom';
-import { FiHome, FiSearch, FiMessageSquare, FiUser, FiLogOut, FiCompass } from 'react-icons/fi';
+import { FiHome, FiSearch, FiMessageSquare, FiUser, FiLogOut } from 'react-icons/fi';
 import { useAuth } from '../context/AuthContext';
 import '../styles/user/userLayout.css';
 
@@ -15,8 +15,8 @@ const UserLayout = () => {
       {location.pathname !== '/quotes' && (
         <header className="user-header-unified">
           <div className="header-brand-unified">
-            <FiCompass className="brand-logo-unified" />
-            <span>QuoteVerse</span>
+            <img src="/logo.png" alt="Soulful Scroll Logo" className="brand-logo-unified" />
+            <span>Soulful Scroll</span>
           </div>
           <div className="user-profile-menu-unified">
             <div className="user-info-badge-unified">
@@ -41,17 +41,17 @@ const UserLayout = () => {
           <FiHome className="nav-icon" />
           <span className="nav-label">Home</span>
         </NavLink>
-        
+
         <NavLink to="/quotes/search" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
           <FiSearch className="nav-icon" />
           <span className="nav-label">Search</span>
         </NavLink>
-        
+
         <NavLink to="/quotes/messages" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
           <FiMessageSquare className="nav-icon" />
           <span className="nav-label">Messages</span>
         </NavLink>
-        
+
         <NavLink to="/quotes/profile" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
           <FiUser className="nav-icon" />
           <span className="nav-label">Profile</span>

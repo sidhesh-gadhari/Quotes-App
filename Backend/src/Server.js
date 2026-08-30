@@ -45,13 +45,15 @@ io.on('connection', (socket) => {
 
     // Real-time message exchange
     socket.on('send_message', (data) => {
-        const { senderId, receiverId, text, timestamp } = data;
+        const { id, senderId, receiverId, text, timestamp, quote, reactions } = data;
         io.to(receiverId).emit('receive_message', {
-            id: Date.now().toString(),
+            id: id || Date.now().toString(),
             senderId,
             sender: 'them',
             text,
-            timestamp
+            timestamp,
+            quote,
+            reactions: reactions || []
         });
     });
 

@@ -77,3 +77,36 @@ export const deleteFromCloudinary = async (publicId, type = 'Image') => {
     }
 };
 
+/**
+ * Extract public ID from a Cloudinary URL
+ * @param {string} url - The Cloudinary resource URL
+ * @returns {string|null} The extracted public ID or null
+ */
+export const getPublicIdFromUrl = (url) => {
+    if (!url || !url.includes('res.cloudinary.com')) return null;
+    try {
+        const parts = url.split('/upload/');
+        if (parts.length < 2) return null;
+        
+        let afterUpload = parts[1];
+        // Remove version number if present (e.g. v1234567/)
+        if (afterUpload.startsWith('v')) {
+            const nextSlashIndex = afterUpload.indexOf('/');
+            if (nextSlashIndex !== -1) {
+                afterUpload = afterUpload.substring(nextSlashIndex + 1);
+            }
+        }
+        
+        // Remove file extension
+        const lastDotIndex = afterUpload.lastIndexOf('.');
+        if (lastDotIndex !== -1) {
+            afterUpload = afterUpload.substring(0, lastDotIndex);
+        }
+        
+        return afterUpload;
+    } catch (error) {
+        console.error('[Cloudinary Utility Error]: Failed to extract public ID from URL.', error);
+        return null;
+    }
+};
+

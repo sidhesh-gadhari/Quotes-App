@@ -75,7 +75,7 @@ const AdminProfile = () => {
 
   return (
     <div className="admin-profile-view" style={{ maxWidth: '1000px', margin: '0 auto', padding: '0 0.5rem' }}>
-      <PageHeader 
+      <PageHeader
         title="Creator Channel"
         subtitle="Manage your public profile, followers, and quote publications."
       />
@@ -101,8 +101,8 @@ const AdminProfile = () => {
               <span className="profile-role-tag admin">
                 {currentUser?.role || 'Admin'}
               </span>
-              <button 
-                type="button" 
+              <button
+                type="button"
                 className="btn-profile-message"
                 style={{ padding: '0.35rem 1rem', fontSize: '0.75rem' }}
                 onClick={() => navigate('/admin/settings')}
@@ -117,16 +117,16 @@ const AdminProfile = () => {
                 <span className="stat-count-num">{myQuotes.length}</span>
                 <span className="stat-label-text">{myQuotes.length === 1 ? 'post' : 'posts'}</span>
               </div>
-              <div 
-                className="stat-post-item" 
+              <div
+                className="stat-post-item"
                 style={{ cursor: 'pointer' }}
                 onClick={() => setActiveModal('followers')}
               >
                 <span className="stat-count-num">{currentUser?.followers?.length || 0}</span>
                 <span className="stat-label-text">followers</span>
               </div>
-              <div 
-                className="stat-post-item" 
+              <div
+                className="stat-post-item"
                 style={{ cursor: 'pointer' }}
                 onClick={() => setActiveModal('following')}
               >
@@ -137,7 +137,7 @@ const AdminProfile = () => {
 
             <div className="profile-bio-info">
               <span className="profile-email-sub">{currentUser?.email}</span>
-              <p className="profile-bio-text">Quotes writer and editor administrator of QuoteVerse CMS.</p>
+              <p className="profile-bio-text">Quotes writer and editor administrator of Soulful Scroll.</p>
             </div>
           </div>
         </div>
@@ -150,15 +150,15 @@ const AdminProfile = () => {
 
       {/* Instagram-style tabs */}
       <div className="profile-tabs-container">
-        <button 
-          type="button" 
+        <button
+          type="button"
           className={`profile-tab-btn ${activeTab === 'media' ? 'active' : ''}`}
           onClick={() => setActiveTab('media')}
         >
           <FiImage /> Photos & Videos
         </button>
-        <button 
-          type="button" 
+        <button
+          type="button"
           className={`profile-tab-btn ${activeTab === 'text' ? 'active' : ''}`}
           onClick={() => setActiveTab('text')}
         >
@@ -172,9 +172,9 @@ const AdminProfile = () => {
           <FiUser style={{ fontSize: '3rem', opacity: 0.15, marginBottom: '1rem' }} />
           <h3>No Publications Yet</h3>
           <p>You haven't added any {activeTab === 'media' ? 'photos or videos' : 'text quotes'} in this section.</p>
-          <button 
-            type="button" 
-            className="db-primary-btn" 
+          <button
+            type="button"
+            className="db-primary-btn"
             style={{ marginTop: '1rem', width: 'auto' }}
             onClick={() => navigate('/admin/add-quote')}
           >
@@ -191,8 +191,8 @@ const AdminProfile = () => {
             const likesCount = quote.likes?.length || 0;
 
             return (
-              <div 
-                key={quoteId} 
+              <div
+                key={quoteId}
                 className="grid-post-card"
                 onClick={() => setSelectedQuote(quote)}
               >
@@ -236,8 +236,8 @@ const AdminProfile = () => {
         return (
           <div className="post-detail-modal-backdrop" onClick={() => setSelectedQuote(null)}>
             <div className="post-detail-modal-content" onClick={(e) => e.stopPropagation()}>
-              <button 
-                type="button" 
+              <button
+                type="button"
                 className="post-detail-close-btn"
                 onClick={() => setSelectedQuote(null)}
               >
@@ -270,8 +270,8 @@ const AdminProfile = () => {
                 </div>
 
                 <div className="feed-card-footer" style={{ padding: '8px 16px 12px 16px', display: 'flex', gap: '8px' }}>
-                  <button 
-                    type="button" 
+                  <button
+                    type="button"
                     className={`feed-action-btn like ${isLiked ? 'liked' : ''}`}
                     onClick={() => handleLike(quoteId)}
                     style={{ fontSize: '0.8rem', padding: '6px 12px' }}
@@ -279,8 +279,8 @@ const AdminProfile = () => {
                     <FiHeart className={isLiked ? 'heart-filled' : ''} />
                     <span>{activeQuote.likes?.length || 0}</span>
                   </button>
-                  <button 
-                    type="button" 
+                  <button
+                    type="button"
                     className="feed-action-btn copy"
                     onClick={() => {
                       setSelectedQuote(null);
@@ -336,9 +336,9 @@ const AdminProfile = () => {
                   {activeModal === 'followers' ? 'Followers' : 'Following'}
                 </h3>
               </div>
-              <button 
-                type="button" 
-                onClick={() => setActiveModal(null)} 
+              <button
+                type="button"
+                onClick={() => setActiveModal(null)}
                 style={{
                   background: 'transparent',
                   border: 'none',
@@ -379,7 +379,7 @@ const AdminProfile = () => {
                   const isSelf = targetId === currentUser?._id;
 
                   return (
-                    <div 
+                    <div
                       key={targetId}
                       style={{
                         display: 'flex',
@@ -391,7 +391,7 @@ const AdminProfile = () => {
                         borderRadius: '10px'
                       }}
                     >
-                      <div 
+                      <div
                         style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }}
                         onClick={() => {
                           setActiveModal(null);

@@ -78,9 +78,9 @@ const Settings = () => {
 
   // --- EXISTING COMPONENT STATES ---
   const [adminName, setAdminName] = useState('Sarah Connor');
-  const [adminEmail, setAdminEmail] = useState('sarah.connor@quoteverse.io');
+  const [adminEmail, setAdminEmail] = useState('sarah.connor@Soulful Scroll.io');
   const [adminRole, setAdminRole] = useState('Senior Editor');
-  const [siteName, setSiteName] = useState('QuoteVerse');
+  const [siteName, setSiteName] = useState('Soulful Scroll');
   const [siteDesc, setSiteDesc] = useState('Discover quotes that inspire your day.');
   const [defaultStatus, setDefaultStatus] = useState('Draft');
   const [defaultVisibility, setDefaultVisibility] = useState('Public');
@@ -154,9 +154,9 @@ const Settings = () => {
         const response = await api.get('/settings');
         const settings = response.data?.data;
         if (settings) {
-          if (settings.cmsConfiguration) {
-            setSiteName(settings.cmsConfiguration.siteName || 'QuoteVerse');
-            setSiteDesc(settings.cmsConfiguration.siteDescription || 'Discover quotes that inspire your day.');
+          if (settings.Configuration) {
+            setSiteName(settings.Configuration.siteName || 'Soulful Scroll');
+            setSiteDesc(settings.Configuration.siteDescription || 'Discover quotes that inspire your day.');
           }
           if (settings.quoteDefaults) {
             setDefaultStatus(settings.quoteDefaults.defaultStatus || 'Draft');
@@ -260,7 +260,7 @@ const Settings = () => {
       setIsSavingSettings(true);
       setSaveMessage('Saving parameters...');
       const updatePayload = {
-        cmsConfiguration: {
+        Configuration: {
           siteName,
           siteDescription: siteDesc
         },
@@ -316,7 +316,7 @@ const Settings = () => {
     <div className="settings-view">
       <PageHeader
         title="Settings"
-        subtitle="Configure your QuoteVerse CMS preferences."
+        subtitle="Configure your Soulful Scroll  preferences."
       />
 
       <div className="settings-grid-layout">
@@ -395,7 +395,7 @@ const Settings = () => {
             </div>
           </GlassCard>
 
-          {/* CMS Configuration */}
+          {/*  Configuration */}
           <GlassCard>
             <SectionTitle
               icon={<FiGlobe />}
@@ -403,7 +403,7 @@ const Settings = () => {
               description="Configure visual theme preferences."
             />
 
-            <div className="cms-settings-form">
+            <div className="-settings-form">
               <div className="form-group-element">
                 <label htmlFor="site-theme">Theme</label>
                 <select
@@ -429,7 +429,7 @@ const Settings = () => {
                 description="Update your account password."
               />
 
-              <div className="cms-settings-form">
+              <div className="-settings-form">
                 <div className="form-group-element">
                   <label htmlFor="curr-pass">Current Password</label>
                   <div className="password-input-wrapper">
@@ -529,10 +529,10 @@ const Settings = () => {
               description="View system information."
             />
 
-            <div className="cms-metadata-grid">
+            <div className="-metadata-grid">
               <div className="metadata-item">
                 <span className="meta-label-settings">Platform</span>
-                <span className="meta-value">QuoteVerse CMS</span>
+                <span className="meta-value">Soulful Scroll </span>
               </div>
               <div className="metadata-item">
                 <span className="meta-label-settings">Version</span>
@@ -553,7 +553,7 @@ const Settings = () => {
               description="Configure default behavior for newly created content."
             />
 
-            <div className="cms-settings-form">
+            <div className="-settings-form">
               <div className="form-group-element">
                 <label>Default Status</label>
                 <div className="segmented-switch">
@@ -608,7 +608,7 @@ const Settings = () => {
                 </select>
               </div>
 
-              <div className="cms-toggle-row">
+              <div className="-toggle-row">
                 <div className="toggle-label-group">
                   <span className="toggle-main-text">Featured By Default</span>
                   <span className="toggle-sub-text">Automatically feature new quotes.</span>
@@ -633,8 +633,8 @@ const Settings = () => {
               description="Customize your dashboard layout."
             />
 
-            <div className="cms-settings-form">
-              <div className="cms-form-grid-2col">
+            <div className="-settings-form">
+              <div className="-form-grid-2col">
                 <div className="form-group-element">
                   <label htmlFor="cards-per-page">Cards Per Page</label>
                   <select
@@ -662,7 +662,7 @@ const Settings = () => {
                 </div>
               </div>
 
-              <div className="cms-toggle-row">
+              <div className="-toggle-row">
                 <div className="toggle-label-group">
                   <span className="toggle-main-text">Show Statistics</span>
                   <span className="toggle-sub-text">Render operational metrics panels on the master screen.</span>
@@ -673,7 +673,7 @@ const Settings = () => {
                 </label>
               </div>
 
-              <div className="cms-toggle-row">
+              <div className="-toggle-row">
                 <div className="toggle-label-group">
                   <span className="toggle-main-text">Show Recent Activity</span>
                   <span className="toggle-sub-text">Keep file streaming logs and ingestion charts operational.</span>
@@ -684,7 +684,7 @@ const Settings = () => {
                 </label>
               </div>
 
-              <div className="cms-toggle-row">
+              <div className="-toggle-row">
                 <div className="toggle-label-group">
                   <span className="toggle-main-text">Compact Mode</span>
                   <span className="toggle-sub-text">Slightly minimize global line heights to optimize data density limits.</span>
@@ -705,8 +705,8 @@ const Settings = () => {
               description="Configure file upload limits."
             />
 
-            <div className="cms-settings-form">
-              <div className="cms-form-grid-2col">
+            <div className="-settings-form">
+              <div className="-form-grid-2col">
                 <div className="form-group-element">
                   <label>Max Image Size</label>
                   <div className="form-input-control" style={{ display: 'flex', alignItems: 'center', background: 'rgba(255,255,255,0.02)', color: 'var(--text-muted)' }}>
@@ -752,7 +752,7 @@ const Settings = () => {
       </div>
 
       {/* STICKY SAVE BAR */}
-      <div className="cms-sticky-save-bar">
+      <div className="-sticky-save-bar">
         <div className="save-bar-inner">
           <span className="save-bar-hint-text" role="status">{saveMessage}</span>
           <div className="save-bar-actions-group">

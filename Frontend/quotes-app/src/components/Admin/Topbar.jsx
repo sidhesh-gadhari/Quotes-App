@@ -1,4 +1,4 @@
-import { FiSearch, FiBell, FiX, FiSun, FiMoon, FiMenu } from 'react-icons/fi';
+import { FiX, FiSun, FiMoon, FiMenu } from 'react-icons/fi';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 
@@ -29,14 +29,6 @@ const Topbar = ({ onMenuClick, isSidebarOpen }) => {
             aria-label="Switch workspace visual mode color target"
           >
             {theme === 'dark' ? <FiMoon /> : <FiSun />}
-          </button>
-          
-          <button 
-            type="button" 
-            className="action-btn topbar-trigger" 
-            aria-label="View pending alert summaries notification deck"
-          >
-            <FiBell />
           </button>
         </div>
 

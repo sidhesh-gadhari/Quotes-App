@@ -44,7 +44,7 @@ const UserSearch = () => {
     <div className="search-section-container">
       <div className="search-section-header">
         <h1 className="search-title">Community & Creator Search</h1>
-        <p className="search-subtitle">Discover quote generators, site administrators, editors, and other members of QuoteVerse.</p>
+        <p className="search-subtitle">Discover quote generators, site administrators, editors, and other members of Soulful Scroll.</p>
       </div>
 
       {/* Large search input bar */}
@@ -79,8 +79,8 @@ const UserSearch = () => {
                 <p className="empty-column-text">No administrators found.</p>
               ) : (
                 admins.map(user => (
-                  <GlassCard 
-                    key={user._id} 
+                  <GlassCard
+                    key={user._id}
                     className="user-search-card clickable"
                     onClick={() => navigate(`/quotes/user/${user._id}`)}
                   >
@@ -111,8 +111,8 @@ const UserSearch = () => {
                 <p className="empty-column-text">No other members found.</p>
               ) : (
                 friends.map(user => (
-                  <GlassCard 
-                    key={user._id} 
+                  <GlassCard
+                    key={user._id}
                     className="user-search-card clickable"
                     onClick={() => navigate(`/quotes/user/${user._id}`)}
                   >

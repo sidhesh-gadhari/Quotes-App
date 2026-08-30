@@ -9,7 +9,6 @@ import {
   FiPlayCircle,
   FiUsers,
   FiMessageSquare,
-  FiCompass,
   FiChevronRight,
   FiCheckCircle,
   FiHeart,
@@ -133,7 +132,7 @@ const Landing = () => {
       <nav className={`landing-navbar ${scrolled ? 'scrolled' : ''}`}>
         <a href="#top" className="navbar-brand">
           <div className="brand-icon">
-            <FiCompass />
+            <img src="/logo.png" alt="Soulful Scroll Logo" />
           </div>
           <span className="brand-text">Soulful Scroll</span>
         </a>
@@ -405,7 +404,7 @@ const Landing = () => {
           <div className="footer-brand">
             <a href="#top" className="navbar-brand">
               <div className="brand-icon">
-                <FiCompass />
+                <img src="/logo.png" alt="Soulful Scroll Logo" />
               </div>
               <span className="brand-text">Soulful Scroll</span>
             </a>
