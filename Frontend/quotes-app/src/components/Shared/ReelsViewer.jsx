@@ -18,7 +18,10 @@ const ReelsViewer = ({
   onViewIncrement,
   onProfileClick,
   onFollowToggle,
-  initialQuoteId
+  initialQuoteId,
+  onLoadMore,
+  hasMore = false,
+  loadingMore = false
 }) => {
   const initialIndex = useMemo(() => {
     if (!initialQuoteId) return 0;
@@ -94,7 +97,7 @@ const ReelsViewer = ({
     }
   }, [selectedCategory]);
 
-  // Detect active reel on scroll
+  // Detect active reel on scroll & trigger prefetch for next batch
   const handleScroll = () => {
     if (!containerRef.current) return;
     const container = containerRef.current;
@@ -107,7 +110,19 @@ const ReelsViewer = ({
     if (index !== activeIndex && index >= 0 && index < filteredReelQuotes.length) {
       setActiveIndex(index);
     }
+
+    // Prefetch next 20 reels when within 3 reels of the end
+    if (onLoadMore && hasMore && !loadingMore && index >= filteredReelQuotes.length - 3) {
+      onLoadMore();
+    }
   };
+
+  // Prefetch trigger on activeIndex change
+  useEffect(() => {
+    if (onLoadMore && hasMore && !loadingMore && activeIndex >= filteredReelQuotes.length - 3) {
+      onLoadMore();
+    }
+  }, [activeIndex, filteredReelQuotes.length, hasMore, loadingMore, onLoadMore]);
 
   // Play/Pause active video & mute state sync (fixes play/pause interruption AbortError)
   useEffect(() => {
@@ -444,6 +459,12 @@ const ReelsViewer = ({
               </div>
             );
           })
+        )}
+        {loadingMore && (
+          <div className="reel-slide loading-more-reel" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100%', flexDirection: 'column', gap: '12px' }}>
+            <div className="status-spinner-small"></div>
+            <span style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.9rem', fontWeight: 500 }}>Loading more reels...</span>
+          </div>
         )}
       </div>
     </div>

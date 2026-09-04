@@ -51,7 +51,17 @@ const UserQuotes = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, updateUserFields, updateSavedQuotes } = useAuth();
-  const { quotes, loading, toggleLikeQuote, toggleSaveQuote, incrementQuoteViewsLocally } = useQuotes();
+  const {
+    quotes,
+    loading,
+    loadingMore,
+    hasMore,
+    loadMoreQuotes,
+    toggleLikeQuote,
+    toggleSaveQuote,
+    incrementQuoteViewsLocally
+  } = useQuotes();
+  const loadMoreRef = useRef(null);
 
   const initialQuoteId = location.state?.initialQuoteId || null;
   const [activeTab, setActiveTab] = useState(location.state?.activeTab || 'all'); // 'all' or 'saved'
@@ -82,6 +92,21 @@ const UserQuotes = () => {
       return () => clearTimeout(timer);
     }
   }, [initialQuoteId, viewMode]);
+
+  // Infinite scroll trigger for Feed Grid mode
+  useEffect(() => {
+    if (viewMode !== 'feed' || !hasMore || loadingMore || loading) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) {
+          loadMoreQuotes();
+        }
+      },
+      { threshold: 0.1, rootMargin: '200px' }
+    );
+    if (loadMoreRef.current) observer.observe(loadMoreRef.current);
+    return () => observer.disconnect();
+  }, [viewMode, hasMore, loadingMore, loading, loadMoreQuotes]);
 
   // Clean up location state after reading it to avoid triggering loops/scrolls on reload
   useEffect(() => {
@@ -299,6 +324,9 @@ const UserQuotes = () => {
           onProfileClick={(creatorId) => navigate('/quotes/user/' + creatorId)}
           onFollowToggle={handleFollowToggle}
           initialQuoteId={initialQuoteId}
+          onLoadMore={loadMoreQuotes}
+          hasMore={hasMore}
+          loadingMore={loadingMore}
         />
       ) : (
         <main className="quotes-feed-grid">
@@ -419,6 +447,37 @@ const UserQuotes = () => {
                   </GlassCard>
                 );
               })}
+            </div>
+          )}
+
+          {viewMode === 'feed' && hasMore && (
+            <div ref={loadMoreRef} className="feed-load-more-sentinel" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '32px 0', width: '100%' }}>
+              {loadingMore ? (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'rgba(255,255,255,0.7)', fontSize: '0.9rem' }}>
+                  <div className="status-spinner-small"></div>
+                  <span>Loading more quotes...</span>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={loadMoreQuotes}
+                  className="feed-manual-load-more-btn"
+                  style={{
+                    background: 'rgba(255, 255, 255, 0.08)',
+                    border: '1px solid rgba(255, 255, 255, 0.18)',
+                    color: '#fff',
+                    padding: '10px 24px',
+                    borderRadius: '24px',
+                    cursor: 'pointer',
+                    fontSize: '0.9rem',
+                    fontWeight: 500,
+                    backdropFilter: 'blur(8px)',
+                    transition: 'all 0.2s ease'
+                  }}
+                >
+                  Load More Quotes
+                </button>
+              )}
             </div>
           )}
         </main>

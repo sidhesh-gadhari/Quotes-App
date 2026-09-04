@@ -48,7 +48,7 @@ function App() {
           <BrowserRouter>
             <Routes>
               {/* Public Routes */}
-              <Route path="/" element={<Landing />} />
+              <Route path="/" element={<PublicRoute><Landing /></PublicRoute>} />
               <Route path="/register" element={<PublicRoute><Signup /></PublicRoute>} />
               <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
               <Route path="/verify-account" element={<VerifyAccount />} />

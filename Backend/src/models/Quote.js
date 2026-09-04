@@ -97,6 +97,7 @@ const quoteSchema = new mongoose.Schema(
 // Compound Index Optimization for Dashboard Statistics & Advanced Filtering Toolbar
 quoteSchema.index({ ownerId: 1, status: 1, type: 1 });
 quoteSchema.index({ ownerId: 1, featured: 1 });
+quoteSchema.index({ status: 1, visibility: 1, createdAt: -1 });
 
 const Quote = mongoose.model('Quote', quoteSchema);
 export default Quote;

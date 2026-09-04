@@ -5,13 +5,22 @@ import Quote from '../models/Quote.js';
 import { uploadOnCloudinary } from '../utils/Cloudinary.js';
 
 export const getQuotes = asyncHandler(async (req, res) => {
-    let quotes;
+    const { page, limit, type, category, all } = req.query;
+    const options = {
+        page: page ? parseInt(page, 10) : 1,
+        limit: limit ? parseInt(limit, 10) : 20,
+        type,
+        category,
+        all: all === 'true'
+    };
+
+    let result;
     if (req.user.role === 'Viewer') {
-        quotes = await quoteService.getPublicQuotes();
+        result = await quoteService.getPublicQuotes(options);
     } else {
-        quotes = await quoteService.getQuotes(req.user.ownerId);
+        result = await quoteService.getQuotes(req.user.ownerId, options);
     }
-    return res.status(200).json(new ApiResponse(200, quotes, 'Quotes retrieved successfully.'));
+    return res.status(200).json(new ApiResponse(200, result, 'Quotes retrieved successfully.'));
 });
 
 export const createQuote = asyncHandler(async (req, res) => {

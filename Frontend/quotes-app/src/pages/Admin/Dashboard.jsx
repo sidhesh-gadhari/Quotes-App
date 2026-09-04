@@ -72,7 +72,8 @@ const Dashboard = () => {
 
       try {
         const response = await api.get('/quotes');
-        setQuotes(response.data?.data || []);
+        const payload = response.data?.data;
+        setQuotes(Array.isArray(payload) ? payload : (payload?.quotes || []));
       } catch (err) {
         console.error('Failed to load quotes for emulator:', err);
       }

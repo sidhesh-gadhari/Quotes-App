@@ -8,23 +8,63 @@ const QuotesContext = createContext(null);
 export function QuotesProvider({ children }) {
   const [quotes, setQuotes] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [pagination, setPagination] = useState({
+    page: 1,
+    limit: 20,
+    total: 0,
+    totalPages: 1,
+    hasMore: false,
+    nextCursor: null
+  });
   const { isAuthenticated, user } = useAuth();
 
-  const fetchQuotes = useCallback(async () => {
+  const fetchQuotes = useCallback(async (page = 1, append = false) => {
     if (!isAuthenticated || !user?.isVerified) return;
     try {
-      setLoading(true);
-      const response = await api.get('/quotes');
-      setQuotes(response.data?.data || []);
+      if (append) {
+        setLoadingMore(true);
+      } else {
+        setLoading(true);
+      }
+
+      const response = await api.get(`/quotes?page=${page}&limit=20`);
+      const payload = response.data?.data;
+
+      // Support both paginated aggregation response { quotes, pagination } and flat array
+      const quotesList = Array.isArray(payload) ? payload : (payload?.quotes || []);
+      const paginationInfo = payload?.pagination || {
+        page: 1,
+        limit: quotesList.length,
+        total: quotesList.length,
+        totalPages: 1,
+        hasMore: false,
+        nextCursor: null
+      };
+
+      setQuotes((current) => {
+        if (!append) return quotesList;
+        const existingIds = new Set(current.map(q => (q.id || q._id)?.toString()));
+        const uniqueNew = quotesList.filter(q => !existingIds.has((q.id || q._id)?.toString()));
+        return [...current, ...uniqueNew];
+      });
+
+      setPagination(paginationInfo);
     } catch (error) {
       console.error('Failed to fetch quotes:', error);
     } finally {
       setLoading(false);
+      setLoadingMore(false);
     }
   }, [isAuthenticated, user?.isVerified]);
 
+  const loadMoreQuotes = useCallback(async () => {
+    if (loading || loadingMore || !pagination.hasMore) return;
+    await fetchQuotes(pagination.page + 1, true);
+  }, [fetchQuotes, loading, loadingMore, pagination.hasMore, pagination.page]);
+
   useEffect(() => {
-    fetchQuotes();
+    fetchQuotes(1, false);
   }, [fetchQuotes]);
 
   const addQuote = useCallback(async (quoteData) => {
@@ -166,14 +206,18 @@ export function QuotesProvider({ children }) {
   const value = useMemo(() => ({
     quotes: mappedQuotes,
     loading,
+    loadingMore,
+    hasMore: pagination.hasMore,
+    pagination,
+    loadMoreQuotes,
     addQuote,
     updateQuote,
     deleteQuote,
     toggleLikeQuote,
     toggleSaveQuote,
-    refetchQuotes: fetchQuotes,
+    refetchQuotes: () => fetchQuotes(1, false),
     incrementQuoteViewsLocally
-  }), [mappedQuotes, loading, addQuote, updateQuote, deleteQuote, toggleLikeQuote, toggleSaveQuote, fetchQuotes, incrementQuoteViewsLocally]);
+  }), [mappedQuotes, loading, loadingMore, pagination, loadMoreQuotes, addQuote, updateQuote, deleteQuote, toggleLikeQuote, toggleSaveQuote, fetchQuotes, incrementQuoteViewsLocally]);
 
   return <QuotesContext.Provider value={value}>{children}</QuotesContext.Provider>;
 }

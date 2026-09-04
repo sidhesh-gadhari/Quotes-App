@@ -24,7 +24,14 @@ import '../../styles/public/landing.css';
 const Landing = () => {
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, loading } = useAuth();
+
+  // Auto-redirect to dashboard if user is already logged in
+  useEffect(() => {
+    if (!loading && isAuthenticated) {
+      navigate(user?.role === 'Viewer' ? '/quotes' : '/admin', { replace: true });
+    }
+  }, [isAuthenticated, loading, user?.role, navigate]);
 
   // Interactive navigation scroll detection
   const [scrolled, setScrolled] = useState(false);

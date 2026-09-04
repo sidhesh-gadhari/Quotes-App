@@ -1,15 +1,210 @@
+import mongoose from 'mongoose';
 import Quote from '../models/Quote.js';
 import User from '../models/User.js';
 import ApiError from '../utils/ApiError.js';
 import { sanitizeUser } from '../utils/SanitizeUser.js';
 import { deleteFromCloudinary } from '../utils/Cloudinary.js';
 
-export const getQuotes = async (ownerId) => {
-    return await Quote.find({ ownerId }).populate('createdBy', 'name email avatarUrl role').sort({ createdAt: -1 });
+export const getQuotes = async (ownerId, { page = 1, limit = 20, type, category, all = false } = {}) => {
+    const ownerObjectId = mongoose.Types.ObjectId.isValid(ownerId)
+        ? new mongoose.Types.ObjectId(ownerId)
+        : ownerId;
+
+    const matchStage = { ownerId: ownerObjectId };
+    if (type) matchStage.type = type;
+    if (category) matchStage.category = category;
+
+    if (all) {
+        const quotes = await Quote.aggregate([
+            { $match: matchStage },
+            { $sort: { createdAt: -1, _id: -1 } },
+            {
+                $lookup: {
+                    from: 'users',
+                    localField: 'createdBy',
+                    foreignField: '_id',
+                    as: 'createdBy'
+                }
+            },
+            { $unwind: { path: '$createdBy', preserveNullAndEmptyArrays: true } },
+            {
+                $project: {
+                    'createdBy.password': 0,
+                    'createdBy.savedQuotes': 0,
+                    'createdBy.resetPasswordToken': 0,
+                    'createdBy.resetPasswordExpires': 0,
+                    'createdBy.verificationToken': 0
+                }
+            }
+        ]);
+        return {
+            quotes,
+            pagination: {
+                total: quotes.length,
+                page: 1,
+                limit: quotes.length,
+                totalPages: 1,
+                hasMore: false,
+                nextCursor: null
+            }
+        };
+    }
+
+    const pageNum = Math.max(1, parseInt(page, 10) || 1);
+    const limitNum = Math.max(1, Math.min(100, parseInt(limit, 10) || 20));
+    const skip = (pageNum - 1) * limitNum;
+
+    const pipeline = [
+        { $match: matchStage },
+        { $sort: { createdAt: -1, _id: -1 } },
+        {
+            $facet: {
+                quotes: [
+                    { $skip: skip },
+                    { $limit: limitNum },
+                    {
+                        $lookup: {
+                            from: 'users',
+                            localField: 'createdBy',
+                            foreignField: '_id',
+                            as: 'createdBy'
+                        }
+                    },
+                    { $unwind: { path: '$createdBy', preserveNullAndEmptyArrays: true } },
+                    {
+                        $project: {
+                            'createdBy.password': 0,
+                            'createdBy.savedQuotes': 0,
+                            'createdBy.resetPasswordToken': 0,
+                            'createdBy.resetPasswordExpires': 0,
+                            'createdBy.verificationToken': 0
+                        }
+                    }
+                ],
+                totalCount: [
+                    { $count: 'count' }
+                ]
+            }
+        }
+    ];
+
+    const [result] = await Quote.aggregate(pipeline);
+    const quotes = result?.quotes || [];
+    const total = result?.totalCount[0]?.count || 0;
+    const totalPages = Math.ceil(total / limitNum) || 1;
+    const hasMore = skip + quotes.length < total;
+    const nextCursor = quotes.length > 0 ? quotes[quotes.length - 1]._id : null;
+
+    return {
+        quotes,
+        pagination: {
+            total,
+            page: pageNum,
+            limit: limitNum,
+            totalPages,
+            hasMore,
+            nextCursor
+        }
+    };
 };
 
-export const getPublicQuotes = async () => {
-    return await Quote.find({ status: 'Published', visibility: 'Public' }).populate('createdBy', 'name email avatarUrl role').sort({ createdAt: -1 });
+export const getPublicQuotes = async ({ page = 1, limit = 20, type, category, all = false } = {}) => {
+    const matchStage = { status: 'Published', visibility: 'Public' };
+    if (type) matchStage.type = type;
+    if (category) matchStage.category = category;
+
+    if (all) {
+        const quotes = await Quote.aggregate([
+            { $match: matchStage },
+            { $sort: { createdAt: -1, _id: -1 } },
+            {
+                $lookup: {
+                    from: 'users',
+                    localField: 'createdBy',
+                    foreignField: '_id',
+                    as: 'createdBy'
+                }
+            },
+            { $unwind: { path: '$createdBy', preserveNullAndEmptyArrays: true } },
+            {
+                $project: {
+                    'createdBy.password': 0,
+                    'createdBy.savedQuotes': 0,
+                    'createdBy.resetPasswordToken': 0,
+                    'createdBy.resetPasswordExpires': 0,
+                    'createdBy.verificationToken': 0
+                }
+            }
+        ]);
+        return {
+            quotes,
+            pagination: {
+                total: quotes.length,
+                page: 1,
+                limit: quotes.length,
+                totalPages: 1,
+                hasMore: false,
+                nextCursor: null
+            }
+        };
+    }
+
+    const pageNum = Math.max(1, parseInt(page, 10) || 1);
+    const limitNum = Math.max(1, Math.min(100, parseInt(limit, 10) || 20));
+    const skip = (pageNum - 1) * limitNum;
+
+    const pipeline = [
+        { $match: matchStage },
+        { $sort: { createdAt: -1, _id: -1 } },
+        {
+            $facet: {
+                quotes: [
+                    { $skip: skip },
+                    { $limit: limitNum },
+                    {
+                        $lookup: {
+                            from: 'users',
+                            localField: 'createdBy',
+                            foreignField: '_id',
+                            as: 'createdBy'
+                        }
+                    },
+                    { $unwind: { path: '$createdBy', preserveNullAndEmptyArrays: true } },
+                    {
+                        $project: {
+                            'createdBy.password': 0,
+                            'createdBy.savedQuotes': 0,
+                            'createdBy.resetPasswordToken': 0,
+                            'createdBy.resetPasswordExpires': 0,
+                            'createdBy.verificationToken': 0
+                        }
+                    }
+                ],
+                totalCount: [
+                    { $count: 'count' }
+                ]
+            }
+        }
+    ];
+
+    const [result] = await Quote.aggregate(pipeline);
+    const quotes = result?.quotes || [];
+    const total = result?.totalCount[0]?.count || 0;
+    const totalPages = Math.ceil(total / limitNum) || 1;
+    const hasMore = skip + quotes.length < total;
+    const nextCursor = quotes.length > 0 ? quotes[quotes.length - 1]._id : null;
+
+    return {
+        quotes,
+        pagination: {
+            total,
+            page: pageNum,
+            limit: limitNum,
+            totalPages,
+            hasMore,
+            nextCursor
+        }
+    };
 };
 
 export const createQuote = async (ownerId, userId, quoteData) => {
