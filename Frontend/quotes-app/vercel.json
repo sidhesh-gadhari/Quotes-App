@@ -1,6 +1,14 @@
 {
   "rewrites": [
     {
+      "source": "/api/(.*)",
+      "destination": "https://soulful-scroll-cms-c91c9fe28f28.herokuapp.com/api/$1"
+    },
+    {
+      "source": "/auth/(.*)",
+      "destination": "https://soulful-scroll-cms-c91c9fe28f28.herokuapp.com/auth/$1"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
