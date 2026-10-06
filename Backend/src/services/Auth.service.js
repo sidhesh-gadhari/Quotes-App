@@ -168,11 +168,8 @@ export const googleCallback = async (code, state) => {
         // Find existing user with matching email
         let user = await User.findOne({ email: cleanedEmail });
 
-        if (mode === 'signup') {
-            if (user) {
-                throw new ApiError(409, 'An account with this email address already exists.');
-            }
-            // Create Google account for this target role
+        if (!user) {
+            // Seamlessly create Google account
             user = await User.create({
                 email: cleanedEmail,
                 name: name || 'Google User',
@@ -183,23 +180,7 @@ export const googleCallback = async (code, state) => {
                 isVerified: true
             });
         } else {
-            // mode === 'login'
-            if (!user) {
-                throw new ApiError(404, 'Account does not exist. Please register first.');
-            }
-            if (user.authProvider === 'local') {
-                throw new ApiError(400, 'This email is registered with a password. Please use local login.');
-            }
-            
-            // Check for role mismatch and throw error
-            if (user.role !== targetRole) {
-                if (user.role === 'Admin') {
-                    throw new ApiError(403, 'admin_mismatch');
-                } else {
-                    throw new ApiError(403, 'viewer_mismatch');
-                }
-            }
-
+            // Seamlessly log in existing user and link Google ID if missing
             if (!user.googleId) {
                 user.googleId = googleId;
                 await user.save();

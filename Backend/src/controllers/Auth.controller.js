@@ -51,9 +51,9 @@ export const googleCallback = asyncHandler(async (req, res) => {
         res.cookie('accessToken', accessToken, getAccessTokenCookieOptions());
         res.cookie('refreshToken', refreshToken, getRefreshTokenCookieOptions());
 
-        // Redirect to frontend application dashboard based on role
+        // Redirect to frontend application dashboard with token parameter for robust cross-site auth
         const targetUrl = userObject.role === 'Admin' ? '/admin' : '/quotes';
-        return res.redirect(`${process.env.FRONTEND_URL}${targetUrl}`);
+        return res.redirect(`${process.env.FRONTEND_URL}${targetUrl}?token=${accessToken}`);
     } catch (error) {
         console.error('Google callback error:', error);
         let errorType = 'google_failed';

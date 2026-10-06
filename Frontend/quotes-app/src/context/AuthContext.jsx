@@ -105,10 +105,21 @@ export function AuthProvider({ children }) {
         window.location.href = `${backendBaseUrl}/auth/google?role=${role}&mode=${mode}`;
     }, []);
 
-    // Simplified startup lifecycle hook: unused flags removed, errors are handled gracefully
+    // Simplified startup lifecycle hook: catches OAuth tokens and initializes session
     useEffect(() => {
         async function initializeAuthentication() {
             try {
+                // Extract OAuth token if redirected from Google authentication
+                const params = new URLSearchParams(window.location.search);
+                const urlToken = params.get('token');
+                if (urlToken) {
+                    localStorage.setItem('token', urlToken);
+                    params.delete('token');
+                    const cleanSearch = params.toString();
+                    const cleanUrl = window.location.pathname + (cleanSearch ? `?${cleanSearch}` : '') + window.location.hash;
+                    window.history.replaceState({}, document.title, cleanUrl);
+                }
+
                 await restoreSession();
             } catch (error) {
                 console.error('[Auth System Initialization Warning]:', error.message || error);
