@@ -11,9 +11,9 @@ import { PASSWORD_SALT_ROUNDS } from '../constants/Index.js';
 import { deleteFromCloudinary, getPublicIdFromUrl } from '../utils/Cloudinary.js';
 
 const client = new OAuth2Client(
-    process.env.GOOGLE_CLIENT_ID,
-    process.env.GOOGLE_CLIENT_SECRET,
-    process.env.GOOGLE_CALLBACK_URL
+    process.env.GOOGLE_CLIENT_ID?.trim(),
+    process.env.GOOGLE_CLIENT_SECRET?.trim(),
+    process.env.GOOGLE_CALLBACK_URL?.trim()
 );
 
 // Register a new local user
