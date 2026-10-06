@@ -1,4 +1,4 @@
-const CACHE_NAME = 'soulfulscroll-v1';
+const CACHE_NAME = 'soulfulscroll-v2';
 const ASSETS = [
   '/',
   '/index.html',
@@ -7,6 +7,7 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', (e) => {
+  self.skipWaiting();
   e.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
       return cache.addAll(ASSETS).catch(() => {});
@@ -24,57 +25,49 @@ self.addEventListener('activate', (e) => {
           }
         })
       );
-    })
+    }).then(() => self.clients.claim())
   );
 });
 
 self.addEventListener('fetch', (e) => {
-  // Only intercept HTTP/HTTPS get requests (not sockets or API posts)
+  const url = new URL(e.request.url);
+
+  // 1. NEVER intercept API, auth, or OAuth callback endpoints
+  if (url.pathname.startsWith('/api') || url.pathname.startsWith('/auth')) {
+    return;
+  }
+
+  // 2. Only intercept same-origin GET requests
   if (e.request.method !== 'GET' || !e.request.url.startsWith(self.location.origin)) {
     return;
   }
 
-  // Handle SPA navigation requests - serve index.html from cache
-  const isNavigation = e.request.mode === 'navigate' || 
-                       (e.request.method === 'GET' && e.request.headers.get('accept')?.includes('text/html'));
-  if (isNavigation) {
+  // 3. For page navigation, always try network first, fallback to cached index.html
+  if (e.request.mode === 'navigate') {
     e.respondWith(
-      caches.match('/index.html').then((cachedResponse) => {
-        return cachedResponse || fetch(e.request).catch(() => cachedResponse);
-      })
+      fetch(e.request).catch(() => caches.match('/index.html'))
     );
     return;
   }
 
+  // 4. Cache-first with network fallback for static assets
   e.respondWith(
     caches.match(e.request).then((cachedResponse) => {
       if (cachedResponse) {
         return cachedResponse;
       }
-      return fetch(e.request)
-        .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            const responseToCache = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(e.request, responseToCache);
-            });
-          }
-          return networkResponse;
-        })
-        .catch((err) => {
-          // Gracefully catch network failures (e.g. offline/interrupted connection)
-          console.warn('Fetch failed for resource:', e.request.url, err);
-          
-          // Self-healing fallback: If this was a page request, return the cached index.html
-          if (e.request.headers.get('accept')?.includes('text/html')) {
-            return caches.match('/index.html');
-          }
-          
-          return new Response('Network error occurred', {
-            status: 480,
-            headers: { 'Content-Type': 'text/plain' }
-          });
+      return fetch(e.request).then((networkResponse) => {
+        if (networkResponse && networkResponse.status === 200) {
+          const responseToCache = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(e.request, responseToCache));
+        }
+        return networkResponse;
+      }).catch(() => {
+        return new Response('Network error occurred', {
+          status: 480,
+          headers: { 'Content-Type': 'text/plain' }
         });
+      });
     })
   );
 });
