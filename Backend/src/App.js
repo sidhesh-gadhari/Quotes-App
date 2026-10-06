@@ -28,17 +28,25 @@ app.use(helmet({
 }));
 
 // 2. DOMAIN REUSE / CROSS-ORIGIN ACCESS MANAGER
+const frontendUrl = process.env.FRONTEND_URL?.replace(/\/$/, '');
 const allowedOrigins = [
-    process.env.FRONTEND_URL,
-    'http://localhost:5173', // Default local Vite dev address target
+    frontendUrl,
+    'https://soulful-scroll.vercel.app',
+    'https://quotes-app-woad.vercel.app',
+    'http://localhost:5173',
     'http://localhost:3000'
-];
+].filter(Boolean);
 
 app.use(cors({
     origin: function (origin, callback) {
         // Allow requests with no origin like mobile apps or curl requests
         if (!origin) return callback(null, true);
-        if (allowedOrigins.indexOf(origin) !== -1 || process.env.NODE_ENV !== 'production') {
+        const normalizedOrigin = origin.replace(/\/$/, '');
+        if (
+            allowedOrigins.includes(normalizedOrigin) ||
+            normalizedOrigin.endsWith('.vercel.app') ||
+            process.env.NODE_ENV !== 'production'
+        ) {
             callback(null, true);
         } else {
             callback(new Error('Blocked by CORS policy layer.'));
@@ -73,11 +81,21 @@ app.get('/health', (req, res) => {
 });
 
 // 6. PRODUCTION API ROUTE MOUNT POINTS
+// Support both /api/v1 prefix and root prefixes for bulletproof client compatibility
 app.use('/api/v1/auth', authRouter);
+app.use('/auth', authRouter);
+
 app.use('/api/v1/quotes', quoteRouter);
+app.use('/quotes', quoteRouter);
+
 app.use('/api/v1/dashboard', dashboardRouter);
+app.use('/dashboard', dashboardRouter);
+
 app.use('/api/v1/settings', settingsRouter);
+app.use('/settings', settingsRouter);
+
 app.use('/api/v1/messages', messageRouter);
+app.use('/messages', messageRouter);
 
 // 7. 404 CATCH PIPELINE PREPARATION
 app.use((req, res, next) => {

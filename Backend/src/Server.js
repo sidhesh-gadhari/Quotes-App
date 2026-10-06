@@ -29,7 +29,20 @@ const server = app.listen(PORT, () => {
 // Initialize Socket.io
 const io = new Server(server, {
     cors: {
-        origin: '*', // Allow all origins for local testing
+        origin: (origin, callback) => {
+            if (!origin) return callback(null, true);
+            const normalizedOrigin = origin.replace(/\/$/, '');
+            if (
+                normalizedOrigin === (process.env.FRONTEND_URL?.replace(/\/$/, '')) ||
+                normalizedOrigin.endsWith('.vercel.app') ||
+                normalizedOrigin.includes('localhost') ||
+                process.env.NODE_ENV !== 'production'
+            ) {
+                callback(null, true);
+            } else {
+                callback(new Error('Blocked by CORS policy layer.'));
+            }
+        },
         methods: ['GET', 'POST', 'PUT', 'DELETE'],
         credentials: true
     }
