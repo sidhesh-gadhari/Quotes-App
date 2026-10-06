@@ -140,7 +140,7 @@ export const googleCallback = async (code, state) => {
 
         const ticket = await client.verifyIdToken({
             idToken: tokens.id_token,
-            audience: process.env.GOOGLE_CLIENT_ID
+            audience: process.env.GOOGLE_CLIENT_ID?.trim()
         });
 
         const payload = ticket.getPayload();
