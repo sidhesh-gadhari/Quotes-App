@@ -8,7 +8,10 @@ import { getAccessTokenCookieOptions } from '../utils/Cookie.js';
 
 // Verify user authentication with silent refresh logic
 export const isAuth = asyncHandler(async (req, res, next) => {
-    const { accessToken, refreshToken } = req.cookies;
+    const authHeader = req.headers.authorization || req.headers.Authorization;
+    const bearerToken = authHeader && authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1] : null;
+    const accessToken = req.cookies?.accessToken || bearerToken;
+    const refreshToken = req.cookies?.refreshToken;
 
     let userId = null;
 
@@ -64,7 +67,10 @@ export const isAuth = asyncHandler(async (req, res, next) => {
 
 // Optional auth verification - sets req.user to null instead of throwing 401
 export const isAuthOptional = asyncHandler(async (req, res, next) => {
-    const { accessToken, refreshToken } = req.cookies;
+    const authHeader = req.headers.authorization || req.headers.Authorization;
+    const bearerToken = authHeader && authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1] : null;
+    const accessToken = req.cookies?.accessToken || bearerToken;
+    const refreshToken = req.cookies?.refreshToken;
 
     let userId = null;
 

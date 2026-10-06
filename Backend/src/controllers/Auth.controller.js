@@ -14,7 +14,7 @@ export const login = asyncHandler(async (req, res) => {
     const { userObject, accessToken, refreshToken } = await authService.login(req.body);
     res.cookie('accessToken', accessToken, getAccessTokenCookieOptions());
     res.cookie('refreshToken', refreshToken, getRefreshTokenCookieOptions());
-    return res.status(200).json(new ApiResponse(200, userObject, 'Login successful.'));
+    return res.status(200).json(new ApiResponse(200, { ...userObject, token: accessToken }, 'Login successful.'));
 });
 
 // Get current session

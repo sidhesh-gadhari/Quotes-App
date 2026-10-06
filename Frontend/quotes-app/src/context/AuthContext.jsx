@@ -16,18 +16,44 @@ export function AuthProvider({ children }) {
     const restoreSession = useCallback(async () => {
         try {
             const response = await api.get('/auth/session');
-            // Validated against backend controller contract: user profile is response.data.data
             const userData = response.data?.data;
-            setUser(userData || null);
-            return { success: true, user: userData };
+            if (userData) {
+                if (userData.token) {
+                    localStorage.setItem('token', userData.token);
+                }
+                localStorage.setItem('user', JSON.stringify(userData));
+                setUser(userData);
+                return { success: true, user: userData };
+            }
+
+            // Fallback to cached user if cross-site cookies are blocked by browser
+            const savedUser = localStorage.getItem('user');
+            if (savedUser) {
+                try {
+                    const parsed = JSON.parse(savedUser);
+                    setUser(parsed);
+                    return { success: true, user: parsed };
+                } catch (e) {}
+            }
+
+            setUser(null);
+            return { success: false, user: null };
         } catch (error) {
-            // Drop state ONLY when the server confirms the credentials/session are explicitly unauthorized
             if (error.response?.status === 401) {
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
                 setUser(null);
                 return { success: false, user: null };
             }
-            
-            // For network Drops, 5xx server issues, or timeouts, preserve the state and bubble the error up
+
+            const savedUser = localStorage.getItem('user');
+            if (savedUser) {
+                try {
+                    const parsed = JSON.parse(savedUser);
+                    setUser(parsed);
+                    return { success: true, user: parsed };
+                } catch (e) {}
+            }
             throw error.response?.data || { message: 'Network connection failure while verifying session.' };
         } finally {
             setLoading(false);
@@ -45,8 +71,16 @@ export function AuthProvider({ children }) {
 
     const login = useCallback(async (credentials) => {
         try {
-            await api.post('/auth/login', credentials);
-            // Streamlined return sequence: hands implementation tracking over to restoreSession
+            const response = await api.post('/auth/login', credentials);
+            const userData = response.data?.data;
+            if (userData) {
+                if (userData.token) {
+                    localStorage.setItem('token', userData.token);
+                }
+                localStorage.setItem('user', JSON.stringify(userData));
+                setUser(userData);
+                return { success: true, user: userData };
+            }
             return restoreSession();
         } catch (error) {
             throw error.response?.data || { message: 'Authentication failed due to a network error.' };
@@ -56,11 +90,13 @@ export function AuthProvider({ children }) {
     const logout = useCallback(async () => {
         try {
             await api.post('/auth/logout');
-            return { success: true };
         } catch (error) {
-            throw error.response?.data || { message: 'Logout processing encountered a server failure.' };
+            // Drop state regardless of server response
         } finally {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
             setUser(null);
+            return { success: true };
         }
     }, []);
 
