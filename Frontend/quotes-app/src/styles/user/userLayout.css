@@ -12,7 +12,35 @@
 
 .user-layout-container.home-reels-active {
   padding: 0 !important;
+  margin: 0 !important;
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100dvh;
   overflow: hidden;
+  position: relative;
+}
+
+.user-layout-container.home-reels-active .user-layout-content {
+  height: calc(100vh - 56px);
+  height: calc(100dvh - 56px - env(safe-area-inset-bottom, 0px));
+  width: 100%;
+  overflow: hidden;
+  position: relative;
+}
+
+@media (min-width: 48.01rem) {
+  .user-layout-container.home-reels-active {
+    padding: 1.5rem 0 6.5rem 0 !important;
+    min-height: 100vh;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .user-layout-container.home-reels-active .user-layout-content {
+    height: calc(100vh - 120px);
+    overflow: visible;
+  }
 }
 
 /* Unified User Header */
@@ -180,7 +208,7 @@
 /* Responsiveness: Mobile and Tablet Layout adaptations */
 @media (max-width: 48rem) {
   .user-layout-container {
-    padding: 1.5rem 1.5rem 7.5rem 1.5rem;
+    padding: 1rem 1rem calc(56px + env(safe-area-inset-bottom, 0px) + 1.25rem) 1rem;
   }
 
   .floating-navbar {
@@ -189,40 +217,80 @@
     right: 0;
     transform: none;
     width: 100%;
+    height: calc(56px + env(safe-area-inset-bottom, 0px));
+    box-sizing: border-box;
     border-radius: 0;
     border-top: 1px solid rgba(255, 255, 255, 0.08);
     border-left: none;
     border-right: none;
     border-bottom: none;
-    padding: 0.75rem 1rem;
+    padding: 0.4rem 1rem calc(0.4rem + env(safe-area-inset-bottom, 0px)) 1rem;
     justify-content: space-around;
-    background: rgba(8, 10, 16, 0.95);
-    box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.5);
+    background: rgba(8, 10, 16, 0.96);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.6);
+    z-index: 1000;
   }
 
   .floating-navbar:hover {
-    box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.6);
   }
 
   .nav-item {
     padding: 0.35rem 0.75rem;
+    min-height: 38px;
   }
 
   .nav-label {
     display: none; /* Hide text label on mobile to focus on icons, matching Instagram */
   }
+
+  .user-header-unified {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.75rem;
+    gap: 0.75rem;
+  }
+
+  .header-brand-unified {
+    font-size: 1.15rem;
+    gap: 0.4rem;
+  }
+
+  .brand-logo-unified {
+    width: 1.85rem;
+    height: 1.85rem;
+  }
+
+  .user-avatar-unified {
+    width: 2.15rem;
+    height: 2.15rem;
+  }
+
+  .user-display-name-unified {
+    font-size: 0.8125rem;
+    max-width: 110px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .user-role-badge-unified {
+    font-size: 0.65rem;
+  }
 }
 
 @media (max-width: 36rem) {
-  .user-header-unified {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1rem;
+  .user-layout-container {
+    padding: 0.75rem 0.75rem calc(56px + env(safe-area-inset-bottom, 0px) + 1rem) 0.75rem;
   }
-  
-  .user-profile-menu-unified {
-    width: 100%;
-    justify-content: space-between;
+
+  .header-brand-unified span {
+    font-size: 1.05rem;
   }
 }
 

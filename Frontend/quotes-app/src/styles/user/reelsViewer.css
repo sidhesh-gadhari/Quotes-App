@@ -3,7 +3,7 @@
 .reels-viewer-wrapper {
   width: 100%;
   max-width: 440px;
-  height: calc(100vh - 120px); /* Account for bottom navbar and top header */
+  height: 100%;
   margin: 0 auto;
   border-radius: 16px;
   overflow: hidden;
@@ -13,14 +13,25 @@
   background: #000000;
 }
 
+/* Tablet adjustments */
+@media (min-width: 48.01rem) and (max-width: 64rem) {
+  .reels-viewer-wrapper {
+    max-width: 480px;
+    height: 100%;
+  }
+}
+
+/* Mobile adjustments (<= 48rem / 768px) */
 @media (max-width: 48rem) {
   .reels-viewer-wrapper {
     max-width: 100% !important;
     width: 100% !important;
-    height: calc(100vh - 50px) !important;
+    height: 100% !important;
+    max-height: 100% !important;
     border-radius: 0 !important;
     border: none !important;
     box-shadow: none !important;
+    margin: 0 !important;
   }
 }
 
@@ -32,6 +43,7 @@
   scroll-snap-type: y mandatory;
   scrollbar-width: none; /* Hide standard Firefox scrollbar */
   -ms-overflow-style: none; /* Hide IE scrollbar */
+  -webkit-overflow-scrolling: touch; /* Momentum smooth scrolling on iOS/Android */
 }
 
 .reels-scroll-container::-webkit-scrollbar {
@@ -550,6 +562,109 @@
 
 .reels-empty-reset-btn:active {
   transform: translateY(1px);
+}
+
+/* ==========================================================================
+   MOBILE & TABLET VIEWPORT PERFECTION FOR REELS
+   ========================================================================== */
+@media (max-width: 48rem) {
+  .reel-bottom-details {
+    padding: 1rem 76px calc(0.75rem + env(safe-area-inset-bottom, 0px)) 0.875rem !important;
+    gap: 0.35rem !important;
+    background: linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.5) 60%, rgba(0,0,0,0) 100%) !important;
+  }
+
+  .reel-creator-avatar {
+    width: 2rem !important;
+    height: 2rem !important;
+    font-size: 0.85rem !important;
+  }
+
+  .reel-creator-name {
+    font-size: 0.8125rem !important;
+    max-width: 140px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  .reel-follow-btn {
+    font-size: 0.7rem !important;
+    padding: 0.2rem 0.55rem !important;
+    border-radius: 4px !important;
+  }
+
+  .reel-category-tag {
+    font-size: 0.6rem !important;
+  }
+
+  .reel-caption {
+    font-size: 0.8rem !important;
+    line-height: 1.35 !important;
+    max-height: 85px !important;
+  }
+
+  .reel-caption p {
+    font-size: 0.8rem !important;
+  }
+
+  .reel-action-bar {
+    bottom: calc(0.65rem + env(safe-area-inset-bottom, 0px)) !important;
+    right: 0.4rem !important;
+    gap: 0.45rem !important;
+  }
+
+  .reel-action-icon-circle {
+    width: 2.35rem !important;
+    height: 2.35rem !important;
+    font-size: 1.1rem !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4) !important;
+  }
+
+  .reel-action-label {
+    font-size: 0.625rem !important;
+    margin-top: 0.15rem !important;
+    letter-spacing: -0.2px !important;
+  }
+
+  .reel-top-bar {
+    top: calc(0.75rem + env(safe-area-inset-top, 0px)) !important;
+    left: 0.75rem !important;
+  }
+
+  .reel-category-select {
+    padding: 0.35rem 0.85rem !important;
+    font-size: 0.72rem !important;
+    border-radius: 1rem !important;
+  }
+
+  .reel-mute-btn {
+    top: calc(0.75rem + env(safe-area-inset-top, 0px)) !important;
+    right: 0.75rem !important;
+    width: 2.1rem !important;
+    height: 2.1rem !important;
+    font-size: 0.95rem !important;
+  }
+
+  .reel-text-card {
+    padding: 1.75rem 1.25rem !important;
+    width: 90% !important;
+    gap: 1rem !important;
+  }
+
+  .reel-text-quote-body {
+    font-size: 1.1rem !important;
+    line-height: 1.45 !important;
+  }
+
+  .quote-quote-mark {
+    font-size: 2.5rem !important;
+    margin-bottom: -0.85rem !important;
+  }
+
+  .reel-text-quote-author {
+    font-size: 0.75rem !important;
+  }
 }
 
 /* ===== Light Theme Overrides ===== */

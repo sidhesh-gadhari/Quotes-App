@@ -294,34 +294,48 @@
 
   .profile-statistics-row {
     justify-content: center;
+    gap: 1.75rem;
   }
   
   .profile-avatar-circle-placeholder {
-    width: 8rem;
-    height: 8rem;
+    width: 7.5rem;
+    height: 7.5rem;
   }
 
   .profile-avatar-circle-placeholder span {
-    font-size: 3.25rem;
+    font-size: 3rem;
+  }
+
+  .profile-avatar-circle-image {
+    width: 7.5rem;
+    height: 7.5rem;
   }
 }
 
-/* Custom Profile Image Style */
-.profile-avatar-circle-image {
-  width: 9.5rem;
-  height: 9.5rem;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 4px solid rgba(255, 255, 255, 0.05);
-  box-shadow: 0 8px 30px rgba(59, 130, 246, 0.3),
-              0 0 0 1px rgba(255, 255, 255, 0.02);
-  animation: floatAvatar 6s ease-in-out infinite;
-}
+@media (max-width: 36rem) {
+  .profile-view-header-card {
+    padding: 1.5rem 1rem !important;
+  }
 
-@media (max-width: 48rem) {
-  .profile-avatar-circle-image {
-    width: 8rem;
-    height: 8rem;
+  .profile-statistics-row {
+    gap: 1.25rem;
+  }
+
+  .stat-post-item {
+    font-size: 0.85rem;
+  }
+
+  .profile-name-title {
+    font-size: 1.25rem;
+  }
+
+  .profile-tabs-container {
+    gap: 1.5rem !important;
+  }
+
+  .profile-tab-btn {
+    font-size: 0.7rem !important;
+    padding: 0.75rem 0 !important;
   }
 }
 

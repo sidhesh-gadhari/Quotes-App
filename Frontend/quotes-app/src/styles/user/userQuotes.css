@@ -406,12 +406,63 @@
 @media (max-width: 62rem) {
   .feed-grid-layout {
     grid-template-columns: repeat(2, 1fr);
+    gap: 1.25rem;
+  }
+}
+
+@media (max-width: 48rem) {
+  .search-filter-card {
+    padding: 1.15rem 1rem !important;
+    gap: 1rem;
+  }
+
+  .dropdowns-container {
+    gap: 0.75rem;
+  }
+
+  .select-wrapper {
+    flex: 1 1 calc(50% - 0.5rem);
+    min-width: 120px;
+  }
+
+  .quotes-tab-nav {
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .quote-tab-btn {
+    font-size: 0.875rem;
+    padding: 0.4rem 0.2rem;
+  }
+
+  .share-modal-card {
+    width: 100% !important;
+    max-width: calc(100vw - 1.5rem) !important;
+    padding: 1.25rem 1rem !important;
+  }
+
+  .share-friends-list {
+    max-height: 240px;
+  }
+
+  .feed-quote-card {
+    padding: 1.25rem 1rem !important;
   }
 }
 
 @media (max-width: 36rem) {
   .feed-grid-layout {
     grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .select-wrapper {
+    flex: 1 1 100%;
+    min-width: 100%;
+  }
+
+  .feed-quote-text {
+    font-size: 1rem;
   }
 }
 
