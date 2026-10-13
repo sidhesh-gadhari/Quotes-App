@@ -26,35 +26,18 @@ export function AuthProvider({ children }) {
                 return { success: true, user: userData };
             }
 
-            // Fallback to cached user if cross-site cookies are blocked by browser
-            const savedUser = localStorage.getItem('user');
-            if (savedUser) {
-                try {
-                    const parsed = JSON.parse(savedUser);
-                    setUser(parsed);
-                    return { success: true, user: parsed };
-                } catch (e) {}
-            }
-
+            // Server explicitly returned null (no active session):
+            // Purge expired tokens so user is NEVER trapped in a ghost state
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
             setUser(null);
             return { success: false, user: null };
         } catch (error) {
-            if (error.response?.status === 401) {
-                localStorage.removeItem('token');
-                localStorage.removeItem('user');
-                setUser(null);
-                return { success: false, user: null };
-            }
-
-            const savedUser = localStorage.getItem('user');
-            if (savedUser) {
-                try {
-                    const parsed = JSON.parse(savedUser);
-                    setUser(parsed);
-                    return { success: true, user: parsed };
-                } catch (e) {}
-            }
-            throw error.response?.data || { message: 'Network connection failure while verifying session.' };
+            // Any network or authentication rejection during session restoration
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            setUser(null);
+            return { success: false, user: null };
         } finally {
             setLoading(false);
         }

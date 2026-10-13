@@ -19,6 +19,12 @@ function Login() {
 
     useEffect(() => {
         const error = searchParams.get('error');
+        const expired = searchParams.get('expired');
+        if (expired === 'true') {
+            toast.error("Your session has expired. Please log in again.");
+            setSearchParams({}, { replace: true });
+            return;
+        }
         if (error === 'viewer_mismatch') {
             toast.error("This account does not have administrator privileges. Please switch to the User tab to log in.");
             setSearchParams({}, { replace: true });

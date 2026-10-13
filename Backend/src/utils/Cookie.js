@@ -14,7 +14,7 @@ const parseExpiry = (expiryStr, defaultMs) => {
 
 // Access token cookie options
 export const getAccessTokenCookieOptions = () => {
-    const maxAge = parseExpiry(process.env.ACCESS_TOKEN_EXPIRY, 3 * 60 * 60 * 1000); // Default to 3 hours
+    const maxAge = parseExpiry(process.env.ACCESS_TOKEN_EXPIRY, 7 * 24 * 60 * 60 * 1000); // Default to 7 days
     return {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
